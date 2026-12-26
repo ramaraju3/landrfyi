@@ -1,0 +1,38 @@
+[
+  {
+    "id": "fde-strong",
+    "label": "strong",
+    "job": "Forward Deployed Engineer. Required: 3+ years building production software in Python; experience deploying LLM applications for customers; strong SQL; comfortable working on site with enterprise clients. Preferred: LangGraph or similar agent frameworks; AWS.",
+    "resume": "Software engineer, 5 years. Built and shipped Python services handling 2M requests/day. Led three customer deployments of LLM-based document assistants for banks, working on site with client teams. Wrote complex SQL for reporting. Built a multi-agent workflow in LangGraph. AWS (Lambda, ECS)."
+  },
+  {
+    "id": "data-strong",
+    "label": "strong",
+    "job": "Data Analyst. Required: SQL, dashboards in Tableau or Power BI, 2+ years of analytics experience, stakeholder communication. Nice to have: Python, A/B testing.",
+    "resume": "Data analyst, 3 years at a retail company. Daily SQL against Snowflake. Built 20+ Tableau dashboards used by regional managers. Presented weekly results to the VP of sales. Ran A/B tests on email campaigns with Python."
+  },
+  {
+    "id": "fde-partial",
+    "label": "partial",
+    "job": "Forward Deployed Engineer. Required: 5+ years of production Python; deploying LLM applications for customers; strong SQL; Kubernetes. Preferred: LangGraph; experience in financial services.",
+    "resume": "Technical program manager, 8 years. Ran rollouts of AI assistants for tax clients, working with engineers on prompts and evaluation. Built low-code agents in n8n and Flowise. Some Python scripting for data cleanup. Writes SQL for dashboards. Financial services background."
+  },
+  {
+    "id": "pm-partial",
+    "label": "partial",
+    "job": "Senior Product Manager. Required: 5+ years of product management, shipped B2B SaaS products, experience with usage analytics, writing specs. Preferred: payments domain, SQL.",
+    "resume": "Product manager, 3 years at a consumer mobile app. Wrote specs and ran sprint planning. Used Amplitude to track feature adoption. Before that, 2 years as a business analyst writing SQL."
+  },
+  {
+    "id": "designer-weak",
+    "label": "weak",
+    "job": "Machine Learning Engineer. Required: PyTorch, training and deploying deep learning models, distributed training, 4+ years of ML engineering. Preferred: CUDA, published research.",
+    "resume": "UX designer, 6 years. Led redesign of a banking app's onboarding, raising completion 18%. Figma, user interviews, usability testing, design systems."
+  },
+  {
+    "id": "sales-weak",
+    "label": "weak",
+    "job": "Backend Engineer. Required: Go or Java, designing REST APIs, PostgreSQL, 3+ years of backend development. Preferred: Kafka, Kubernetes.",
+    "resume": "Account executive, 4 years. Closed $2.1M in new business in 2025. Managed a pipeline of 60 mid-market accounts in Salesforce. Ran product demos with solutions engineers."
+  }
+]

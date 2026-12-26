@@ -92,6 +92,9 @@ function Nav({ onFeedback }) {
           <Link href="/submit" className="text-sm font-medium text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors">
             Submit
           </Link>
+          <Link href="/match" className="text-sm font-medium text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors">
+            Match a job
+          </Link>
         </div>
         <div className="flex items-center gap-4">
           <button
