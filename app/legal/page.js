@@ -78,7 +78,7 @@ export default function Legal() {
 
             <div>
               <h3 className="font-semibold text-gray-900 mb-2">3. Data Storage</h3>
-              <p>Data is stored securely using Supabase. Page analytics are processed by Vercel Analytics. We take reasonable measures to protect your data but cannot guarantee absolute security.</p>
+              <p>Data is stored securely using Supabase. Page analytics are processed by Vercel Analytics. When you use “Anonymize with AI” or the job match tool, the text you provide is sent to Anthropic to process it; the job match tool does not store your resume. We take reasonable measures to protect your data but cannot guarantee absolute security.</p>
             </div>
 
             <div>
