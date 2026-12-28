@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { supabase } from "../../lib/supabase";
 import { extractTextFromFile } from "../../lib/extractText";
+import { redactSelection } from "../../lib/redact";
 
 const ACCEPTED_MIME_TYPES = new Set([
   "application/pdf",
@@ -13,6 +14,7 @@ const ACCEPTED_MIME_TYPES = new Set([
 ]);
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_CHARS = 10000;
 
 function fileIcon(file) {
   if (!file) return "📄";
@@ -59,6 +61,8 @@ export default function Submit() {
   const [anonymizing, setAnonymizing] = useState(false);
   const [showAnonymizePreview, setShowAnonymizePreview] = useState(false);
   const [anonymizedPreview, setAnonymizedPreview] = useState("");
+  const [redactHistory, setRedactHistory] = useState([]); // earlier versions, for Undo
+  const previewRef = useRef(null);
   const [currentUser, setCurrentUser] = useState(null);
   const fileInputRef = useRef(null);
 
@@ -132,40 +136,23 @@ export default function Submit() {
   );
 
   const handleAnonymize = async () => {
-    console.log("Anonymize clicked, text length:", (form.resume_text || extractedText)?.length);
-    const textToAnonymize = pasteText || form.resume_text || extractedText;
-    if (!textToAnonymize) return;
+    if (!activeText) return;
     setAnonymizing(true);
     try {
-      // Use PDF anonymizer if file is a PDF and display mode is "file"
-      const isPDF = file && file.type === "application/pdf" && displayMode === "file";
-      const endpoint = isPDF ? "/api/anonymize-pdf" : "/api/anonymize";
-      const body = isPDF
-        ? { resumeText: textToAnonymize, fileName: file.name }
-        : { resumeText: textToAnonymize };
-
-      const res = await fetch(endpoint, {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch("/api/anonymize", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        headers: {
+          "Content-Type": "application/json",
+          ...(session && { Authorization: `Bearer ${session.access_token}` }),
+        },
+        body: JSON.stringify({ resumeText: activeText }),
       });
       const data = await res.json();
 
-      if (isPDF && data.pdfBase64) {
-        // Convert base64 to blob and create a new file
-        const byteCharacters = atob(data.pdfBase64);
-        const byteNumbers = new Array(byteCharacters.length);
-        for (let i = 0; i < byteCharacters.length; i++) {
-          byteNumbers[i] = byteCharacters.charCodeAt(i);
-        }
-        const byteArray = new Uint8Array(byteNumbers);
-        const blob = new Blob([byteArray], { type: "application/pdf" });
-        const anonymizedFile = new File([blob], data.fileName, { type: "application/pdf" });
-        setFile(anonymizedFile);
-        setAnonymizedPreview(data.anonymizedText);
-        setShowAnonymizePreview(true);
-      } else if (data.anonymized) {
+      if (data.anonymized) {
         setAnonymizedPreview(data.anonymized);
+        setRedactHistory([]);
         setShowAnonymizePreview(true);
       } else {
         alert(data.error || "Anonymization failed. Please try again.");
@@ -177,7 +164,32 @@ export default function Submit() {
     setAnonymizing(false);
   };
 
-  const acceptAnonymized = () => {
+  const handleRedact = () => {
+    const { selectionStart, selectionEnd } = previewRef.current;
+    const redacted = redactSelection(anonymizedPreview, selectionStart, selectionEnd);
+    if (redacted === anonymizedPreview) return;
+    setRedactHistory([...redactHistory, anonymizedPreview]);
+    setAnonymizedPreview(redacted);
+  };
+
+  const undoRedact = () => {
+    setAnonymizedPreview(redactHistory[redactHistory.length - 1]);
+    setRedactHistory(redactHistory.slice(0, -1));
+  };
+
+  const acceptAnonymized = async () => {
+    // Showing a PDF: rebuild it from the reviewed text so manual redactions are in the file too.
+    if (mode === "upload" && file?.type === "application/pdf" && displayMode === "file") {
+      try {
+        const { textToPdf } = await import("../../lib/textToPdf");
+        const pdf = await textToPdf(anonymizedPreview);
+        setFile(new File([pdf], `anonymized-${file.name}`, { type: "application/pdf" }));
+      } catch (err) {
+        console.error(err);
+        alert("Couldn't create the anonymized PDF. Please try again.");
+        return;
+      }
+    }
     setForm(f => ({ ...f, resume_text: anonymizedPreview }));
     setPasteText(anonymizedPreview);
     if (typeof setExtractedText === "function") setExtractedText(anonymizedPreview);
@@ -191,14 +203,14 @@ export default function Submit() {
 
   const isImage = file?.type.startsWith("image/");
   const activeText = mode === "paste" ? pasteText : extractedText;
-  const overLimit = activeText.length > 5000;
+  const overLimit = activeText.length > MAX_CHARS;
   const underMin = activeText.length < 200;
 
   const lengthLabel = () => {
     if (underMin)
       return `Minimum 200 characters (${200 - activeText.length} more needed)`;
     if (overLimit)
-      return `Too long — reduce by ${activeText.length - 5000} characters`;
+      return `Too long — reduce by ${activeText.length - MAX_CHARS} characters`;
     if (activeText.length < 1000) return "✓ Good";
     if (activeText.length < 2500) return "✓ Great";
     return "✓ Perfect";
@@ -615,7 +627,7 @@ export default function Submit() {
                                   : "text-gray-400"
                               }
                             >
-                              {extractedText.length} / 5000
+                              {extractedText.length} / {MAX_CHARS}
                             </span>
                           </div>
                         </div>
@@ -716,7 +728,7 @@ export default function Submit() {
                         overLimit ? "text-red-500 font-medium" : "text-gray-400"
                       }
                     >
-                      {pasteText.length} / 5000
+                      {pasteText.length} / {MAX_CHARS}
                     </span>
                   </div>
                 </div>
@@ -734,19 +746,41 @@ export default function Submit() {
         )}
       </div>
       {showAnonymizePreview && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-6">
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-6">
           <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[80vh] flex flex-col">
             <div className="px-6 py-4 border-b flex justify-between items-center">
               <div>
                 <h2 className="text-xl font-bold">Review Anonymized Resume</h2>
-                <p className="text-gray-400 text-sm mt-0.5">Check that all personal info has been removed</p>
+                <p className="text-gray-400 text-sm mt-0.5">AI can miss things. Select anything personal that&apos;s left and click Redact, or edit the text directly.</p>
               </div>
               <button onClick={rejectAnonymized} className="text-gray-400 hover:text-gray-600 text-2xl font-light">×</button>
             </div>
             <div className="px-6 py-4 overflow-y-auto flex-1">
-              <pre className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed font-sans">{anonymizedPreview}</pre>
+              <textarea
+                ref={previewRef}
+                aria-label="Anonymized resume"
+                value={anonymizedPreview}
+                onChange={(e) => {
+                  setAnonymizedPreview(e.target.value);
+                  setRedactHistory([]);
+                }}
+                className="w-full h-[45vh] border px-4 py-3 rounded-xl outline-none focus:ring-2 focus:ring-indigo-300 resize-none text-sm text-gray-700 leading-relaxed"
+              />
             </div>
-            <div className="px-6 py-4 border-t flex gap-3 justify-end">
+            <div className="px-6 py-4 border-t flex flex-wrap gap-3 justify-end">
+              <button
+                onClick={handleRedact}
+                className="px-5 py-2 rounded-full bg-gray-900 text-white text-sm font-medium hover:bg-gray-700 transition"
+              >
+                Redact selected
+              </button>
+              <button
+                onClick={undoRedact}
+                disabled={redactHistory.length === 0}
+                className="mr-auto px-5 py-2 rounded-full border text-gray-500 text-sm font-medium hover:border-gray-400 transition disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                Undo
+              </button>
               <button
                 onClick={rejectAnonymized}
                 className="px-5 py-2 rounded-full border text-gray-500 text-sm font-medium hover:border-gray-400 transition"
