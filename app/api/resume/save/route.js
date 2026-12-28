@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { checkLimit } from "../../../../lib/limits";
 import { createResumeFile, deleteResumeFile } from "../../../../lib/resumeFiles";
+import { findPersonalDetails } from "../../../../lib/personalDetails";
 import { nextShareDate, formatDate } from "../../../../lib/monthlyLimit";
 
 // Saves a new resume, or changes to one you own. Browsers can't write to the table themselves.
@@ -52,6 +53,9 @@ export async function POST(request) {
     }
     if (fields.resume_text.length < 200) {
       return fail("The resume text must be between 200 and 10,000 characters.", 400);
+    }
+    if (findPersonalDetails(`${fields.role}\n${fields.company_name}\n${fields.resume_text}`).length > 0) {
+      return fail("Please remove email addresses, phone numbers and links first. They would be public.", 400);
     }
 
     const limited = await checkLimit("submit", userId);

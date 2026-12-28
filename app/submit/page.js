@@ -5,6 +5,7 @@ import { supabase } from "../../lib/supabase";
 import { extractTextFromFile } from "../../lib/extractText";
 import { redactSelection } from "../../lib/redact";
 import { isPersonalEmail } from "../../lib/workEmail";
+import { findPersonalDetails, redactPersonalDetails } from "../../lib/personalDetails";
 import { nextShareDate, formatDate } from "../../lib/monthlyLimit";
 
 const ACCEPTED_MIME_TYPES = new Set([
@@ -209,6 +210,7 @@ export default function Submit() {
   const activeText = mode === "paste" ? pasteText : extractedText;
   const overLimit = activeText.length > MAX_CHARS;
   const underMin = activeText.length < 200;
+  const personalDetails = findPersonalDetails(activeText);
   const confirmed = confirmedText === activeText; // any later edit unticks the box
 
   const lengthLabel = () => {
@@ -235,6 +237,7 @@ export default function Submit() {
     extracting ||
     underMin ||
     overLimit ||
+    personalDetails.length > 0 ||
     !confirmed;
 
   // Returns "" on success, or the reason it failed.
@@ -708,6 +711,25 @@ export default function Submit() {
                 </div>
               )}
             </div>
+
+            {/* Contact details still in the text */}
+            {personalDetails.length > 0 && !extracting && (
+              <div className="bg-amber-50 text-amber-900 text-sm rounded-xl px-4 py-3">
+                <p className="font-semibold">Remove these before submitting. They would be public:</p>
+                <ul className="list-disc ml-5 my-2 break-all">
+                  {personalDetails.slice(0, 10).map((d, i) => <li key={i}>{d.label}: {d.text}</li>)}
+                  {personalDetails.length > 10 && <li>and {personalDetails.length - 10} more</li>}
+                </ul>
+                <button
+                  type="button"
+                  onClick={() => (mode === "paste" ? setPasteText : setExtractedText)(redactPersonalDetails(activeText))}
+                  className="bg-amber-600 text-white px-4 py-2 rounded-full text-xs font-semibold hover:bg-amber-700 transition"
+                >
+                  Redact all
+                </button>
+                <p className="text-xs mt-2">We can&apos;t detect names or street addresses, so please check for those yourself.</p>
+              </div>
+            )}
 
             {/* Display preference */}
             {activeText && !extracting && (
