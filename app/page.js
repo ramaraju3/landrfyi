@@ -92,6 +92,9 @@ function Nav({ onFeedback }) {
           <Link href="/submit" className="text-sm font-medium text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors">
             Submit
           </Link>
+          <Link href="/evaluate" className="text-sm font-medium text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors">
+            Resume Match
+          </Link>
         </div>
         <div className="flex items-center gap-4">
           <button
@@ -639,6 +642,7 @@ export default function HomePage() {
             <ul className="space-y-3 text-sm text-[hsl(var(--muted-foreground))]">
               <li><Link href="/browse" className="hover:text-[hsl(var(--foreground))] transition-colors">Browse Resumes</Link></li>
               <li><Link href="/submit" className="hover:text-[hsl(var(--foreground))] transition-colors">Submit Yours</Link></li>
+              <li><Link href="/evaluate" className="hover:text-[hsl(var(--foreground))] transition-colors">Resume Match</Link></li>
               <li><Link href="#how-it-works" className="hover:text-[hsl(var(--foreground))] transition-colors">How it works</Link></li>
             </ul>
           </div>
