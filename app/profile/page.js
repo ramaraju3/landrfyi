@@ -19,7 +19,7 @@ export default function ProfilePage() {
       // Just logged in from another page: go back to it (known pages only).
       const next = localStorage.getItem("landrfyi_login_next");
       localStorage.removeItem("landrfyi_login_next");
-      if (["/submit", "/evaluate"].includes(next)) {
+      if (["/submit", "/evaluate", "/ask"].includes(next)) {
         window.location.replace(next);
         return;
       }
