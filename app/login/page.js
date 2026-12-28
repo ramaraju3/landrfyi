@@ -14,6 +14,11 @@ export default function LoginPage() {
     setLoading(true);
     setError("");
 
+    // Remember where they came from; /profile sends them back after the email link.
+    const next = new URLSearchParams(window.location.search).get("next");
+    if (next) localStorage.setItem("landrfyi_login_next", next);
+    else localStorage.removeItem("landrfyi_login_next");
+
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {

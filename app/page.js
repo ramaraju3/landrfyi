@@ -13,6 +13,7 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import AuthLink from "./components/AuthLink";
 
 /* ------------------------------------------------------------------ */
 /* Resume data                                                         */
@@ -103,11 +104,16 @@ function Nav({ onFeedback }) {
           >
             <MessageSquare className="w-4 h-4" /> Feedback
           </button>
-          <Link href="/login" className="text-sm font-medium text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors hidden sm:block">
-            Sign in
-          </Link>
+          <AuthLink className="text-sm font-medium text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors" />
           <Button href="/browse" size="md">Browse Resumes</Button>
         </div>
+      </div>
+      {/* Phones: the links above are hidden, so show them in their own row */}
+      <div className="md:hidden px-6 pb-3 flex justify-between text-sm font-medium text-[hsl(var(--muted-foreground))]">
+        <Link href="#how-it-works">How it works</Link>
+        <Link href="/submit">Submit</Link>
+        <Link href="/evaluate">Resume Match</Link>
+        <button onClick={onFeedback} className="sm:hidden">Feedback</button>
       </div>
     </nav>
   );
@@ -244,6 +250,7 @@ function SwipeableResumeStack({ resumes }) {
 
 function MiniResumeThumbnail({ role, company, years }) {
   return (
+    <Link href="/browse" className="block">
     <Card className="p-4 sm:p-5 hover:shadow-md hover:-translate-y-1 transition-all duration-300 cursor-pointer bg-[hsl(var(--card))]/50 backdrop-blur-sm">
       <div className="flex flex-col gap-3">
         <div className="w-16 h-3 bg-[hsl(var(--muted))] rounded" />
@@ -261,6 +268,7 @@ function MiniResumeThumbnail({ role, company, years }) {
         </div>
       </div>
     </Card>
+    </Link>
   );
 }
 
@@ -335,9 +343,13 @@ function FeedbackModal({ onClose }) {
               className="w-full border border-[hsl(var(--border))] px-4 py-3 rounded-xl outline-none focus:ring-2 focus:ring-[hsl(var(--ring))]/30 resize-none bg-[hsl(var(--background))]"
             />
             {error && <p className="text-red-400 text-sm">{error}</p>}
-            <Button onClick={handleSubmit} variant="primary" size="md" className="w-full h-12">
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full h-12 rounded-full text-sm font-medium bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] shadow-lg hover:opacity-90 transition-all disabled:opacity-50"
+            >
               {loading ? "Sending..." : "Send Feedback"}
-            </Button>
+            </button>
           </form>
         )}
       </div>

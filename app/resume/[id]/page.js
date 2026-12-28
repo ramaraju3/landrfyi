@@ -34,8 +34,9 @@ export default function ResumePage() {
   );
 
   if (!resume) return (
-    <main className="min-h-screen bg-white flex items-center justify-center">
-      <p className="text-gray-400">Resume not found.</p>
+    <main className="min-h-screen bg-white flex flex-col gap-4 items-center justify-center">
+      <p className="text-gray-500">This resume doesn&apos;t exist or was removed by its owner.</p>
+      <a href="/browse" className="text-indigo-600 font-semibold hover:underline">Browse other resumes</a>
     </main>
   );
 
@@ -51,7 +52,7 @@ export default function ResumePage() {
 
       <div className="max-w-3xl mx-auto px-6 py-12">
         {/* Header */}
-        <div className="flex justify-between items-start mb-8">
+        <div className="flex flex-col sm:flex-row gap-4 sm:justify-between sm:items-start mb-8">
           <div>
             <h1 className="text-4xl font-extrabold mb-2">{resume.role}</h1>
             <div className="flex items-center gap-2 mt-1">
@@ -75,7 +76,7 @@ export default function ResumePage() {
             <span className="bg-indigo-100 text-indigo-600 text-sm font-semibold px-4 py-2 rounded-full">
               {resume.years_of_experience} yrs exp
             </span>
-            <ShareButton url={`/resume/${resume.id}`} title={`Check out this ${resume.role} resume that landed a job at a ${resume.company_tier} company on landr.fyi`} />
+            <ShareButton url={`/resume/${resume.id}`} title={`Check out this ${resume.role} resume that landed a job${resume.company_name ? ` at ${resume.company_name}` : ""} on landr.fyi`} />
           </div>
         </div>
 

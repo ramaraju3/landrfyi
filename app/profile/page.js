@@ -15,6 +15,13 @@ export default function ProfilePage() {
         window.location.href = "/login";
         return;
       }
+      // Just logged in from another page: go back to it (known pages only).
+      const next = localStorage.getItem("landrfyi_login_next");
+      localStorage.removeItem("landrfyi_login_next");
+      if (["/submit", "/evaluate"].includes(next)) {
+        window.location.replace(next);
+        return;
+      }
       setUser(session.user);
       fetchResumes(session.user.id);
     };
@@ -47,12 +54,14 @@ export default function ProfilePage() {
   const handleDelete = async (id) => {
     if (!confirm("Are you sure you want to delete this resume?")) return;
 
-    const { error } = await supabase
-      .from("resumes")
-      .delete()
-      .eq("id", id);
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await fetch("/api/resume/delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token}` },
+      body: JSON.stringify({ resumeId: id }),
+    }).catch(() => null);
 
-    if (!error) {
+    if (res?.ok) {
       setResumes(resumes.filter(r => r.id !== id));
     } else {
       alert("Failed to delete. Please try again.");
