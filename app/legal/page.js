@@ -66,7 +66,7 @@ export default function Legal() {
             <p>You can edit or delete your resume from your profile page at any time. If you change the company, a verified badge is removed. If you can&apos;t get into your account, ask us through the <ContactLink />. We can&apos;t remove copies that other people or search engines have already made.</p>
           </Item>
           <Item title="5. AI features">
-            <p>&ldquo;Anonymize with AI&rdquo;, &ldquo;Resume Match&rdquo; and &ldquo;Ask Landr&rdquo; use artificial intelligence, which makes mistakes. The anonymizer can miss personal details, so check the result yourself before submitting. Resume Match scores are estimates to help you improve your resume, and Ask Landr answers can be wrong or incomplete. They are not hiring decisions or career advice, and employers must not use them to screen candidates.</p>
+            <p>&ldquo;Anonymize with AI&rdquo;, &ldquo;Resume Match&rdquo; and &ldquo;Ask Landr&rdquo; use artificial intelligence, which makes mistakes. The anonymizer can miss personal details, so check the result yourself before submitting. Resume Match scores are estimates to help you improve your resume, and Ask Landr answers can be wrong or incomplete. They are not hiring decisions or career advice, and employers must not use them to screen candidates. Ask Landr pauses for a few minutes if someone keeps sending messages that have nothing to do with resumes.</p>
           </Item>
           <Item title="6. Verified badges">
             <p>A badge means that the person who submitted the resume confirmed an email address at the company shown. It does not mean that we checked the resume&apos;s contents, or that the company endorses it. You may only request a badge with a work email you are allowed to use.</p>
@@ -108,7 +108,7 @@ export default function Legal() {
               <li><strong>Your work email,</strong> if you ask for a verified badge. It is stored privately and never shown.</li>
               <li><strong>Messages</strong> you send us, with your email address and your name if you give it.</li>
               <li><strong>Visits:</strong> a count of visitors, the number of views of each resume, and general usage statistics.</li>
-              <li><strong>Usage limits:</strong> to prevent abuse, we count how often AI features, badge requests, resume submissions and the contact form are used. For the contact form, we use a scrambled code made from your IP address, not the address itself. We delete old counts after about two days, the next time someone uses one of these features.</li>
+              <li><strong>Usage limits:</strong> to prevent abuse, we count how often AI features, badge requests, resume submissions and the contact form are used, and when Ask Landr declines a message, but not what it said. For the contact form, we use a scrambled code made from your IP address, not the address itself. We delete old counts after about two days, the next time someone uses one of these features.</li>
             </List>
           </Item>
           <Item title="2. How we use it">
@@ -130,7 +130,7 @@ export default function Legal() {
             <p>We may also share information if the law requires it.</p>
           </Item>
           <Item title="5. Cookies and browser storage">
-            <p>We use your browser&apos;s storage to keep you signed in, to return you to the right page after sign-in, and to avoid counting your visit twice. We don&apos;t use advertising cookies.</p>
+            <p>We use your browser&apos;s storage to keep you signed in, to return you to the right page after sign-in, to keep your Ask Landr chat until you close the tab, and to avoid counting your visit twice. We don&apos;t use advertising cookies.</p>
           </Item>
           <Item title="6. How long we keep it">
             <p>We keep resumes and account emails until they are deleted. Deleting a resume also deletes its PDF and the work email used for its badge. Backups may last a little longer.</p>

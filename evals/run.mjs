@@ -24,7 +24,10 @@ if (!process.env.ANTHROPIC_API_KEY) {
 
 const FAKE_SUPABASE = `const library = { data: ${JSON.stringify(LIBRARY)}, error: null };
 export const createClient = () => ({
-  from: () => ({ select: () => ({ order: () => ({ limit: async () => library }) }) }),
+  from: (table) =>
+    table === "rate_limits"
+      ? { insert: async () => ({ error: null }), select: () => ({ eq: () => ({ order: () => ({ limit: async () => ({ data: [], error: null }) }) }) }) }
+      : { select: () => ({ order: () => ({ limit: async () => library }) }) },
   auth: { getUser: async () => ({ data: { user: { id: "evals" } }, error: null }) },
   rpc: async () => ({ data: true, error: null }),
 });`;

@@ -44,7 +44,7 @@ export default function ShareButton({ url, title }) {
   };
 
   return (
-    <div className="relative" data-share onClick={(e) => e.stopPropagation()} style={{ zIndex: 9999 }}>
+    <div className="relative" data-share onClick={(e) => e.stopPropagation()} style={open ? { zIndex: 9999 } : undefined}>
       <button
         ref={buttonRef}
         onClick={handleOpen}
