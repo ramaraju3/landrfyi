@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { CONTACT_TOPICS } from "../../../lib/contactTopics";
+import { checkLimit, visitorId } from "../../../lib/limits";
 
 // Show what people typed as plain text, never as HTML, in the email.
 const escapeHtml = (s) =>
@@ -26,6 +27,9 @@ export async function POST(request) {
     if (typeof message !== "string" || !message.trim() || message.length > 5000) {
       return NextResponse.json({ error: "Please enter a message (up to 5,000 characters)." }, { status: 400 });
     }
+
+    const limited = await checkLimit("contact", visitorId(request));
+    if (limited) return NextResponse.json({ error: limited.error }, { status: limited.status });
 
     const res = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",

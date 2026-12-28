@@ -59,6 +59,7 @@ export default function Legal() {
             </List>
             <p>You keep ownership of your resume. You give us a non-exclusive, royalty-free, worldwide permission to store, format and show it on landr.fyi until it is deleted.</p>
             <p>We don&apos;t check every resume before it appears. Even without your name, someone who knows you may recognize you from your work history.</p>
+            <p>Resumes marked &ldquo;Sample&rdquo; are made-up examples that we added. They don&apos;t describe real people.</p>
           </Item>
           <Item title="4. Deleting a resume">
             <p>If you were signed in when you submitted, you can delete the resume from your profile page. Otherwise, ask us through the <ContactLink />. We can&apos;t remove copies that other people or search engines have already made.</p>
@@ -106,6 +107,7 @@ export default function Legal() {
               <li><strong>Your work email,</strong> if you ask for a verified badge. It is stored privately and never shown.</li>
               <li><strong>Messages</strong> you send us, with your email address and your name if you give it.</li>
               <li><strong>Visits:</strong> a count of visitors, the number of views of each resume, and general usage statistics.</li>
+              <li><strong>Usage limits:</strong> to prevent abuse, we count how often AI features, badge requests and the contact form are used. For the contact form, we use a scrambled code made from your IP address, not the address itself. We delete old counts after about two days, the next time someone uses one of these features.</li>
             </List>
           </Item>
           <Item title="2. How we use it">

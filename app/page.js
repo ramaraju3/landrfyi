@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import AuthLink from "./components/AuthLink";
+import { PUBLIC_COLUMNS } from "../lib/resumes";
 
 /* ------------------------------------------------------------------ */
 /* Resume data                                                         */
@@ -142,10 +143,14 @@ function ResumeCard({ data, className = "", style }) {
             </div>
           </div>
           <div className="flex flex-col items-end gap-2">
-            <Badge className="bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 font-semibold py-1">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              Hired at {data.company_name}
-            </Badge>
+            {data.is_sample ? (
+              <Badge className="bg-amber-100 text-amber-800 font-semibold py-1">Sample · {data.company_name}</Badge>
+            ) : (
+              <Badge className="bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 font-semibold py-1">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Hired at {data.company_name}
+              </Badge>
+            )}
             <span className="text-xs text-[hsl(var(--muted-foreground))] font-medium">{data.year_hired}</span>
           </div>
         </div>
@@ -370,12 +375,14 @@ export default function HomePage() {
   useEffect(() => {
     supabase
       .from("resumes")
-      .select("*", { count: "exact", head: true })
+      .select("id", { count: "exact", head: true })
+      .eq("is_sample", false)
       .then(({ count }) => setResumeCount(count));
 
     supabase
       .from("resumes")
       .select("company_name")
+      .eq("is_sample", false)
       .then(({ data }) => {
         if (data) {
           const distinct = new Set(data.map(r => r.company_name).filter(Boolean)).size;
@@ -385,7 +392,7 @@ export default function HomePage() {
 
     supabase
       .from("resumes")
-      .select("*")
+      .select(PUBLIC_COLUMNS)
       .order("created_at", { ascending: false })
       .limit(4)
       .then(({ data }) => {
@@ -456,11 +463,23 @@ export default function HomePage() {
                   ))}
                 </div>
                 <div className="text-sm font-medium">
-                  <span className="font-bold">{resumeCount ? `${resumeCount.toLocaleString()}+` : "..."} resumes</span>
-                  <br />
-                  <span className="text-[hsl(var(--muted-foreground))]">
-                    across {companyCount ? `${companyCount}+` : "..."} companies
-                  </span>
+                  {resumeCount > 0 ? (
+                    <>
+                      <span className="font-bold">{resumeCount.toLocaleString()} {resumeCount === 1 ? "resume" : "resumes"}</span>
+                      <br />
+                      <span className="text-[hsl(var(--muted-foreground))]">
+                        across {companyCount ?? "..."} {companyCount === 1 ? "company" : "companies"}
+                      </span>
+                    </>
+                  ) : resumeCount === 0 ? (
+                    <>
+                      <span className="font-bold">We&rsquo;re just getting started</span>
+                      <br />
+                      <span className="text-[hsl(var(--muted-foreground))]">
+                        Browse our samples, or <Link href="/submit" className="underline">be the first to share yours</Link>
+                      </span>
+                    </>
+                  ) : "..."}
                 </div>
               </div>
             </FadeIn>
@@ -481,7 +500,7 @@ export default function HomePage() {
           <div className="text-center mb-12">
             <h2 className="text-2xl md:text-3xl font-serif font-bold mb-4">What you&rsquo;ll see inside</h2>
             <p className="text-[hsl(var(--muted-foreground))] max-w-2xl mx-auto">
-              Browse resumes across engineering, design, product, and data.
+              A few of our made-up samples across engineering, design, data, and consulting.
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -492,7 +511,7 @@ export default function HomePage() {
           </div>
           <div className="mt-12 text-center">
             <Button href="/browse" variant="link" size="md">
-              View all {resumeCount ? `${resumeCount.toLocaleString()}+` : ""} resumes <ArrowRight className="ml-1 w-4 h-4" />
+              View all resumes <ArrowRight className="ml-1 w-4 h-4" />
             </Button>
           </div>
         </div>

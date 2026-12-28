@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 import ShareButton from "../components/ShareButton";
 import AuthLink from "../components/AuthLink";
+import ResumeBadge from "../components/ResumeBadge";
+import { PUBLIC_COLUMNS, shareTitle } from "../../lib/resumes";
 
 function fetchResumes(filter, sortBy) {
-  let query = supabase.from("resumes").select("*");
+  let query = supabase.from("resumes").select(PUBLIC_COLUMNS);
 
   if (filter.industry) query = query.eq("industry", filter.industry);
   const search = filter.role.trim();
@@ -66,7 +68,7 @@ export default function Browse() {
 
       <div className="max-w-6xl mx-auto px-6 py-12">
         <h1 className="text-4xl font-extrabold mb-2">Browse Resumes</h1>
-        <p className="text-gray-500 mb-10">Resumes shared by people who landed the job, with personal details removed by the people who shared them.</p>
+        <p className="text-gray-500 mb-10">Resumes shared by people who landed the job, with personal details removed by the people who shared them. Those marked &ldquo;Sample&rdquo; are made-up examples.</p>
 
         {/* Filters */}
 <div className="flex gap-4 mb-10 flex-wrap">
@@ -153,16 +155,14 @@ export default function Browse() {
                     </div>
                     <p className="text-gray-500 text-sm flex items-center gap-2">
                       {resume.company_name || "Company"} · {resume.industry} · {resume.year_hired}
-                      {resume.verified && (
-                        <span className="bg-green-100 text-green-600 text-xs font-semibold px-2 py-0.5 rounded-full">✅ Verified</span>
-                      )}
+                      <ResumeBadge resume={resume} />
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="bg-indigo-100 text-indigo-600 text-xs font-semibold px-3 py-1 rounded-full whitespace-nowrap">
                       {resume.years_of_experience} yrs exp
                     </span>
-                    <ShareButton url={`/resume/${resume.id}`} title={`Check out this ${resume.role} resume that landed a job${resume.company_name ? ` at ${resume.company_name}` : ""} on landr.fyi`} />
+                    <ShareButton url={`/resume/${resume.id}`} title={shareTitle(resume)} />
                   </div>
                 </div>
               </div>
