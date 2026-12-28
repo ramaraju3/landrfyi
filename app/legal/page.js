@@ -11,7 +11,7 @@ export default function Legal() {
 
       <div className="max-w-3xl mx-auto px-6 py-16">
         <h1 className="text-4xl font-extrabold mb-2">Legal</h1>
-        <p className="text-gray-400 text-sm mb-16">Last updated: April 2026</p>
+        <p className="text-gray-400 text-sm mb-16">Last updated: December 2026</p>
 
         {/* Terms of Service */}
         <section className="mb-16">
@@ -78,7 +78,7 @@ export default function Legal() {
 
             <div>
               <h3 className="font-semibold text-gray-900 mb-2">3. Data Storage</h3>
-              <p>Data is stored securely using Supabase. Page analytics are processed by Vercel Analytics. We take reasonable measures to protect your data but cannot guarantee absolute security.</p>
+              <p>Data is stored securely using Supabase. Page analytics are processed by Vercel Analytics. When you use “Anonymize with AI” on the submit page or the Resume Match tool, the text you enter is sent to Anthropic, our AI provider, to process it. Resume Match does not save your resume or the job description. We take reasonable measures to protect your data but cannot guarantee absolute security.</p>
             </div>
 
             <div>
