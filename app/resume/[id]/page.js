@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { supabase } from "../../../lib/supabase";
 import ShareButton from "../../components/ShareButton";
@@ -46,7 +47,7 @@ export default function ResumePage() {
     <main className="min-h-screen bg-white text-gray-900">
       {/* Nav */}
       <nav className="flex justify-between items-center px-8 py-6 max-w-6xl mx-auto border-b">
-        <a href="/" className="text-3xl font-bold text-indigo-600">landr.fyi</a>
+        <Link href="/" className="text-3xl font-bold text-indigo-600">landr.fyi</Link>
         <a href="/browse" className="text-sm text-gray-500 hover:text-indigo-600 transition">
           ← Back to Browse
         </a>

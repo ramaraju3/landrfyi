@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { supabase } from "../../lib/supabase";
 
 export default function LoginPage() {
@@ -40,7 +41,7 @@ export default function LoginPage() {
   return (
     <main className="min-h-screen bg-white text-gray-900">
       <nav className="flex justify-between items-center px-8 py-6 max-w-6xl mx-auto border-b">
-        <a href="/" className="text-3xl font-bold text-indigo-600">landr.fyi</a>
+        <Link href="/" className="text-3xl font-bold text-indigo-600">landr.fyi</Link>
       </nav>
 
       <div className="max-w-md mx-auto px-6 py-20">
@@ -60,7 +61,7 @@ export default function LoginPage() {
         ) : (
           <>
             <h1 className="text-3xl font-extrabold mb-2">Sign in</h1>
-            <p className="text-gray-500 mb-8">Enter your email and we'll send you a magic link. No password needed.</p>
+            <p className="text-gray-500 mb-8">Enter your email and we&apos;ll send you a magic link. No password needed.</p>
 
             <form onSubmit={handleSendLink} className="flex flex-col gap-4">
               <input

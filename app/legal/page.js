@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export const metadata = { title: "Terms & Privacy — landr.fyi" };
 
 function Section({ id, title, children }) {
@@ -28,7 +30,7 @@ export default function Legal() {
   return (
     <main className="min-h-screen bg-white text-gray-900">
       <nav className="flex justify-between items-center px-8 py-6 max-w-6xl mx-auto border-b">
-        <a href="/" className="text-3xl font-bold text-indigo-600">landr.fyi</a>
+        <Link href="/" className="text-3xl font-bold text-indigo-600">landr.fyi</Link>
         <a href="/browse" className="text-sm text-gray-500 hover:text-indigo-600 transition">
           Browse Resumes
         </a>
@@ -151,7 +153,7 @@ export default function Legal() {
       </div>
 
       <footer className="text-center py-8 text-gray-400 text-sm border-t">
-        <a href="/" className="hover:text-indigo-600 transition">← Back to landr.fyi</a>
+        <Link href="/" className="hover:text-indigo-600 transition">← Back to landr.fyi</Link>
       </footer>
     </main>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
@@ -46,7 +47,7 @@ function VerifyContent() {
       {status === "success" && (
         <>
           <div className="text-5xl mb-4">✅</div>
-          <h1 className="text-2xl font-bold mb-2">You're verified!</h1>
+          <h1 className="text-2xl font-bold mb-2">You&apos;re verified!</h1>
           <p className="text-gray-500 mb-8">Your resume now has a verified badge on landr.fyi</p>
           <a href="/browse" className="bg-indigo-600 text-white px-6 py-3 rounded-full font-semibold hover:bg-indigo-700 transition">
             Browse Resumes
@@ -58,9 +59,9 @@ function VerifyContent() {
           <div className="text-5xl mb-4">❌</div>
           <h1 className="text-2xl font-bold mb-2">Verification failed</h1>
           <p className="text-gray-500 mb-8">This link may have expired or is invalid.</p>
-          <a href="/" className="bg-indigo-600 text-white px-6 py-3 rounded-full font-semibold hover:bg-indigo-700 transition">
+          <Link href="/" className="bg-indigo-600 text-white px-6 py-3 rounded-full font-semibold hover:bg-indigo-700 transition">
             Go Home
-          </a>
+          </Link>
         </>
       )}
     </div>
