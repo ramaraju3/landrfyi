@@ -7,12 +7,13 @@ import { createClient } from "@supabase/supabase-js";
 const MAX_CHARS = 20000;
 const MIN_CHARS = 200;
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-);
-
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+// Clients are created on first request, not at import: `next build` imports
+// every route, and a client built at import time fails the build wherever
+// the env vars aren't set.
+let supabase, anthropic;
+const getSupabase = () =>
+  (supabase ??= createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY));
+const getAnthropic = () => (anthropic ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }));
 
 const SYSTEM_PROMPT = `You are an experienced technical recruiter. You compare one resume against one job description and judge how well the candidate fits the role.
 
@@ -70,7 +71,7 @@ export async function POST(request) {
   if (!token) {
     return NextResponse.json({ error: "Please log in to evaluate a resume." }, { status: 401 });
   }
-  const { data: userData, error: authError } = await supabase.auth.getUser(token);
+  const { data: userData, error: authError } = await getSupabase().auth.getUser(token);
   if (authError || !userData?.user) {
     return NextResponse.json({ error: "Your session has expired. Please log in again." }, { status: 401 });
   }
@@ -96,7 +97,7 @@ export async function POST(request) {
 
   // 3. Ask Claude. Nothing is stored: the texts exist only for this request.
   try {
-    const message = await anthropic.beta.messages.create({
+    const message = await getAnthropic().beta.messages.create({
       model: "claude-sonnet-5-5",
       max_tokens: 16000,
       // If Sonnet's safety filter declines, the API retries on a fallback model.
