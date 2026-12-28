@@ -9,7 +9,6 @@ import {
   ArrowRight,
   ShieldCheck,
   Eye,
-  Award,
   MessageSquare,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
@@ -482,7 +481,7 @@ export default function HomePage() {
           <div className="text-center mb-12">
             <h2 className="text-2xl md:text-3xl font-serif font-bold mb-4">What you&rsquo;ll see inside</h2>
             <p className="text-[hsl(var(--muted-foreground))] max-w-2xl mx-auto">
-              Browse verified resumes across engineering, design, product, and data.
+              Browse resumes across engineering, design, product, and data.
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -526,21 +525,21 @@ export default function HomePage() {
                 <ShieldCheck className="w-6 h-6 text-[hsl(var(--primary-foreground))]" />
               </div>
               <h2 className="text-3xl md:text-4xl font-serif font-bold">
-                Radically transparent. Strictly anonymous.
+                Share the resume, not your name.
               </h2>
             </FadeIn>
             <FadeIn delay={0.1}>
               <p className="text-lg opacity-80 leading-relaxed">
-                We believe in sharing knowledge, not identities. Every resume submitted to landr.fyi goes through a rigorous sanitization process before it&rsquo;s published.
+                We believe in sharing knowledge, not identities. You decide what goes public, and we give you the tools to remove the rest.
               </p>
             </FadeIn>
             <FadeIn delay={0.2}>
               <ul className="space-y-4">
                 {[
-                  "Names and contact information are fully removed.",
-                  "Previous employers are redacted or generalized.",
-                  "Specific niche products or internal project names are scrubbed.",
-                  "Dates can be generalized to year-only.",
+                  "Your original file never leaves your device.",
+                  "An optional AI tool helps you find names, contact details and employers to remove.",
+                  "You can redact anything else yourself before you submit.",
+                  "The company that hired you is shown, so readers know where the resume worked.",
                 ].map((text, i) => (
                   <li key={i} className="flex items-start gap-3">
                     <CheckCircle2 className="w-5 h-5 text-[hsl(var(--primary))] mt-0.5 shrink-0" />
@@ -576,43 +575,6 @@ export default function HomePage() {
                 </div>
               </Card>
             </FadeIn>
-          </div>
-        </div>
-      </section>
-
-      {/* TESTIMONIALS */}
-      <section className="py-24 px-6 border-b border-[hsl(var(--border))]/50">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl font-serif font-bold">The proof is in the offers</h2>
-          </div>
-          <div className="grid md:grid-cols-3 gap-8">
-            {[
-              {
-                quote: "I spent months tweaking my bullet points based on blog posts. Seeing 5 actual Stripe SWE resumes made me realize my impact was buried. Rewrote it, got the interview.",
-                author: "Backend SWE, hired at Stripe",
-              },
-              {
-                quote: "As a career switcher, I had no idea what 'good' looked like for Product. landr.fyi gave me the exact blueprint. It's the highest ROI resource I found.",
-                author: "Career switcher — PM at Spotify",
-              },
-              {
-                quote: "Finally, concrete examples of how to quantify design impact. Seeing how a Senior UX Designer at Airbnb formatted their case studies changed my whole approach.",
-                author: "Product Designer, hired at Figma",
-              },
-            ].map((t, i) => (
-              <FadeIn key={i} delay={i * 0.1}>
-                <Card className="h-full p-8 bg-[hsl(var(--muted))]/20 hover:bg-[hsl(var(--card))] transition-colors">
-                  <p className="text-lg font-serif italic mb-6 leading-relaxed">&ldquo;{t.quote}&rdquo;</p>
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-[hsl(var(--primary))]/10 flex items-center justify-center">
-                      <Award className="w-4 h-4 text-[hsl(var(--primary))]" />
-                    </div>
-                    <span className="font-medium text-sm text-[hsl(var(--muted-foreground))]">{t.author}</span>
-                  </div>
-                </Card>
-              </FadeIn>
-            ))}
           </div>
         </div>
       </section>
@@ -662,6 +624,7 @@ export default function HomePage() {
             <h4 className="font-semibold mb-4">Legal & Trust</h4>
             <ul className="space-y-3 text-sm text-[hsl(var(--muted-foreground))]">
               <li><Link href="/legal" className="hover:text-[hsl(var(--foreground))] transition-colors">Privacy & Terms</Link></li>
+              <li><Link href="/contact" className="hover:text-[hsl(var(--foreground))] transition-colors">Contact</Link></li>
               <li>
                 <button onClick={() => setShowFeedback(true)} className="hover:text-[hsl(var(--foreground))] transition-colors">
                   Send Feedback

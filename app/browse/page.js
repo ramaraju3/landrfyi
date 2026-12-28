@@ -66,7 +66,7 @@ export default function Browse() {
 
       <div className="max-w-6xl mx-auto px-6 py-12">
         <h1 className="text-4xl font-extrabold mb-2">Browse Resumes</h1>
-        <p className="text-gray-500 mb-10">Real resumes from people who landed the job. All personal info removed.</p>
+        <p className="text-gray-500 mb-10">Resumes shared by people who landed the job, with personal details removed by the people who shared them.</p>
 
         {/* Filters */}
 <div className="flex gap-4 mb-10 flex-wrap">

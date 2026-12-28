@@ -105,7 +105,7 @@ export default function EvaluatePage() {
       <div className="max-w-4xl mx-auto px-6 py-12">
         <h1 className="text-4xl font-extrabold mb-2">Resume Match</h1>
         <p className="text-gray-500 mb-10">
-          Paste a job description and your resume to see how well they match. Nothing you enter here is saved.
+          Paste a job description and your resume to see how well they match. We don&apos;t save what you enter. It&apos;s sent to Anthropic&apos;s AI to be scored (<a href="/legal#privacy" className="underline">details</a>).
         </p>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">

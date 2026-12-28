@@ -79,6 +79,9 @@ export default function LoginPage() {
               >
                 {loading ? "Sending..." : "Send Magic Link"}
               </button>
+              <p className="text-xs text-gray-400">
+                By signing in, you confirm that you&apos;re at least 16 and agree to our <a href="/legal" target="_blank" className="underline">Terms &amp; Privacy Policy</a>.
+              </p>
             </form>
           </>
         )}
