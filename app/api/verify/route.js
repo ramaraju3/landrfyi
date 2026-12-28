@@ -1,18 +1,73 @@
+import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { isPersonalEmail } from "../../../lib/workEmail";
+import { matchCompany } from "../../../lib/companyMatch";
 
 // Service-role client: writes secrets to the private table, which is
 // unreadable by anon/authenticated. This key must never be exposed client-side.
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-);
+// Created on first request, so `next build` works without env vars.
+let client;
+const getSupabase = () =>
+  (client ??= createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  }));
+
+const EMAIL_REGEX = /^[^\s@,;<>"]+@([a-z0-9-]+\.)+[a-z]{2,}$/i;
+const RESEND_WAIT_MS = 60 * 1000;
+
+const fail = (error, status) => NextResponse.json({ error }, { status });
 
 export async function POST(request) {
   try {
-    const { resumeId, workEmail } = await request.json();
+    const supabase = getSupabase();
+    const accessToken = request.headers.get("authorization")?.replace(/^Bearer /, "");
+    const { data: auth } = accessToken ? await supabase.auth.getUser(accessToken) : { data: null };
+    if (!auth?.user) return fail("Please log in to get a verified badge.", 401);
 
-    const token = Math.random().toString(36).substring(2) + Date.now().toString(36);
+    // checkOnly: /submit checks the email against the company before saving the resume.
+    const { resumeId, workEmail, companyName, checkOnly } = await request.json().catch(() => ({}));
+
+    if (typeof workEmail !== "string" || !EMAIL_REGEX.test(workEmail)) {
+      return fail("Please enter a valid work email address.", 400);
+    }
+    if (isPersonalEmail(workEmail)) {
+      return fail("Please use your work email, not a personal one.", 400);
+    }
+
+    let company = companyName;
+    if (!checkOnly) {
+      const { data: resume, error: resumeError } = await supabase
+        .from("resumes")
+        .select("company_name, verified")
+        .eq("id", resumeId)
+        .eq("user_id", auth.user.id) // only the person who submitted it
+        .maybeSingle();
+      if (resumeError) throw resumeError;
+      if (!resume) return fail("Resume not found.", 404);
+      if (resume.verified) return fail("This resume is already verified.", 400);
+      company = resume.company_name; // what the badge will appear next to
+    }
+
+    const match = typeof company === "string" ? await matchCompany(workEmail, company) : "unknown";
+    if (match === "mismatch") {
+      return fail(`That email doesn't belong to ${company}. Use your ${company} work email to get verified.`, 400);
+    }
+    if (match === "unknown") {
+      return fail("We couldn't confirm which email address this company uses, so we can't verify it right now.", 422);
+    }
+    if (checkOnly) return NextResponse.json({ success: true });
+
+    const { data: previous } = await supabase
+      .from("resume_private")
+      .select("token_created_at")
+      .eq("resume_id", resumeId)
+      .maybeSingle();
+    if (previous && Date.now() - new Date(previous.token_created_at).getTime() < RESEND_WAIT_MS) {
+      return fail("We just sent you an email. Please wait a minute before trying again.", 429);
+    }
+
+    const token = randomBytes(32).toString("hex");
 
     const { error } = await supabase
       .from("resume_private")

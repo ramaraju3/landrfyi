@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 
+// Show what people typed as plain text, never as HTML, in the email.
+const escapeHtml = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
 export async function POST(request) {
   try {
     const { name, email, message } = await request.json();
@@ -14,6 +18,10 @@ export async function POST(request) {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
       return NextResponse.json({ error: "Please provide a valid email address." }, { status: 400 });
+    }
+
+    if (typeof message !== "string" || !message.trim() || message.length > 5000) {
+      return NextResponse.json({ error: "Please enter a message (up to 5,000 characters)." }, { status: 400 });
     }
 
     const res = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -31,10 +39,10 @@ export async function POST(request) {
           <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
             <h1 style="color: #4f46e5; font-size: 24px; margin-bottom: 8px;">landr.fyi Feedback</h1>
             <hr style="margin-bottom: 24px;" />
-            <p><strong>Name:</strong> ${name || "Not provided"}</p>
-            <p><strong>Email:</strong> ${email || "Not provided"}</p>
+            <p><strong>Name:</strong> ${escapeHtml(name || "Not provided")}</p>
+            <p><strong>Email:</strong> ${escapeHtml(email)}</p>
             <p><strong>Message:</strong></p>
-            <p style="background: #f9fafb; padding: 16px; border-radius: 8px; line-height: 1.6;">${message}</p>
+            <p style="background: #f9fafb; padding: 16px; border-radius: 8px; line-height: 1.6; white-space: pre-wrap;">${escapeHtml(message)}</p>
           </div>
         `,
       }),

@@ -39,7 +39,7 @@ export default function EvaluatePage() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!session) {
-        window.location.href = "/login";
+        window.location.href = "/login?next=/evaluate";
         return;
       }
       setSession(session);

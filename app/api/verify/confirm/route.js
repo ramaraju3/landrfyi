@@ -4,15 +4,16 @@ import { createClient } from "@supabase/supabase-js";
 // Service-role client so it can read the private token table and flip
 // `verified` past RLS. The token comparison happens here, server-side —
 // the secret never reaches the browser.
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-);
+// Created on first request, so `next build` works without env vars.
+let client;
+const getSupabase = () =>
+  (client ??= createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY));
 
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 export async function POST(request) {
   try {
+    const supabase = getSupabase();
     const { resumeId, token } = await request.json();
 
     if (!resumeId || !token) {

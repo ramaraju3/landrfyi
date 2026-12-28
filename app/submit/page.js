@@ -4,6 +4,7 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import { supabase } from "../../lib/supabase";
 import { extractTextFromFile } from "../../lib/extractText";
 import { redactSelection } from "../../lib/redact";
+import { isPersonalEmail } from "../../lib/workEmail";
 
 const ACCEPTED_MIME_TYPES = new Set([
   "application/pdf",
@@ -43,29 +44,26 @@ export default function Submit() {
 
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [resumeId, setResumeId] = useState(null);
   const [workEmail, setWorkEmail] = useState("");
 
-  const blockedDomains = ["gmail.com", "yahoo.com", "hotmail.com", "outlook.com", "icloud.com", "aol.com", "protonmail.com", "mail.com", "zoho.com", "ymail.com"];
-
-  const isPersonalEmail = (email) => {
-    const domain = email.split("@")[1]?.toLowerCase();
-    return blockedDomains.includes(domain);
-  };
-
   const [verificationSent, setVerificationSent] = useState(false);
+  const [verifyError, setVerifyError] = useState("");
   const [anonymizing, setAnonymizing] = useState(false);
   const [showAnonymizePreview, setShowAnonymizePreview] = useState(false);
   const [anonymizedPreview, setAnonymizedPreview] = useState("");
   const [redactHistory, setRedactHistory] = useState([]); // earlier versions, for Undo
   const previewRef = useRef(null);
   const [currentUser, setCurrentUser] = useState(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [maxYear, setMaxYear] = useState(); // set in the browser: this page is pre-rendered at deploy time
   const fileInputRef = useRef(null);
 
   useEffect(() => {
     const getUser = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (session) setCurrentUser(session.user);
+      setAuthChecked(true);
+      setMaxYear(new Date().getFullYear());
     };
     getUser();
   }, []);
@@ -210,6 +208,19 @@ export default function Submit() {
     overLimit ||
     !confirmed;
 
+  // Returns "" on success, or the reason it failed.
+  const requestVerification = async (body) => {
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await fetch("/api/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token}` },
+      body: JSON.stringify({ workEmail, ...body }),
+    }).catch(() => null);
+    if (res?.ok) return "";
+    const data = await res?.json().catch(() => null);
+    return data?.error || "We couldn't send the verification email.";
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (underMin) {
@@ -222,6 +233,15 @@ export default function Submit() {
       alert("Please use a work email address for verification.");
       setLoading(false);
       return;
+    }
+
+    if (workEmail) {
+      const problem = await requestVerification({ companyName: form.company_name, checkOnly: true });
+      if (problem) {
+        alert(`${problem}\n\nFix it, or clear the Work Email field to submit without a badge.`);
+        setLoading(false);
+        return;
+      }
     }
 
     let fileUrl = null;
@@ -257,7 +277,7 @@ export default function Submit() {
       fileUrl = urlData.publicUrl;
     }
 
-    const { error } = await supabase.from("resumes").insert([
+    const { data: inserted, error } = await supabase.from("resumes").insert([
       {
         ...form,
         resume_text: activeText,
@@ -267,24 +287,13 @@ export default function Submit() {
         year_hired: parseInt(form.year_hired),
         user_id: currentUser ? currentUser.id : null,
       },
-    ]);
+    ]).select("id").single();
 
     if (!error) {
-      const { data: inserted } = await supabase
-        .from("resumes")
-        .select("id")
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .single();
-
       if (workEmail && inserted) {
-        setResumeId(inserted.id);
-        await fetch("/api/verify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ resumeId: inserted.id, workEmail }),
-        });
-        setVerificationSent(true);
+        const problem = await requestVerification({ resumeId: inserted.id });
+        setVerificationSent(!problem);
+        setVerifyError(problem);
       }
 
       setSubmitted(true);
@@ -315,15 +324,16 @@ export default function Submit() {
         <label className="block text-sm font-medium mb-1">Work Email <span className="text-gray-400 font-normal">(optional — for verified badge)</span></label>
         <input
           type="email"
-          placeholder="yourname@company.com"
+          disabled={!currentUser}
+          placeholder={authChecked && !currentUser ? "Sign in to get a verified badge" : "yourname@company.com"}
           value={workEmail}
           onChange={(e) => setWorkEmail(e.target.value)}
-          className={`w-full border px-4 py-3 rounded-xl outline-none focus:ring-2 focus:ring-indigo-300 ${workEmail && isPersonalEmail(workEmail) ? "border-red-300 focus:ring-red-200" : ""}`}
+          className={`w-full border px-4 py-3 rounded-xl outline-none focus:ring-2 focus:ring-indigo-300 disabled:bg-gray-50 ${workEmail && isPersonalEmail(workEmail) ? "border-red-300 focus:ring-red-200" : ""}`}
         />
         {workEmail && isPersonalEmail(workEmail) ? (
           <p className="text-xs text-red-400 mt-1">⚠️ Please use your work email, not a personal one. This is used for verification only and won't be shown publicly.</p>
         ) : (
-          <p className="text-xs text-gray-400 mt-1">We'll send a one-time verification link. Your email is never shown publicly.</p>
+          <p className="text-xs text-gray-400 mt-1">Must be your email at the company below. We&apos;ll send a one-time link, and never show your email publicly.</p>
         )}
       </div>
 
@@ -421,7 +431,7 @@ export default function Submit() {
             name="year_hired"
             required
             min="2015"
-            max="2026"
+            max={maxYear}
             placeholder="e.g. 2024"
             value={form.year_hired}
             onChange={handleChange}
@@ -462,6 +472,9 @@ export default function Submit() {
             {verificationSent && (
               <p className="text-indigo-600 font-medium mb-6">📧 Verification email sent to {workEmail} — click the link to get your verified badge.</p>
             )}
+            {verifyError && (
+              <p className="text-amber-600 font-medium mb-6">Your resume was saved, but without a badge: {verifyError}</p>
+            )}
             <a
               href="/browse"
               className="bg-indigo-600 text-white px-6 py-3 rounded-full font-semibold hover:bg-indigo-700 transition"
@@ -471,6 +484,12 @@ export default function Submit() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+            {authChecked && !currentUser && (
+              <p className="bg-indigo-50 text-gray-700 text-sm rounded-xl px-4 py-3">
+                <a href="/login?next=/submit" className="text-indigo-600 font-semibold hover:underline">Sign in first</a>{" "}
+                to use Anonymize with AI, get a verified badge, and be able to delete your resume later. You can also submit without an account.
+              </p>
+            )}
             {metaFields}
 
             {/* ── Resume section ── */}

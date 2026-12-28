@@ -36,8 +36,11 @@ export default function ShareButton({ url, title }) {
   const copyLink = () => {
     navigator.clipboard.writeText(fullUrl);
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-    setOpen(false);
+    // Keep the menu open briefly so "Copied!" is visible.
+    setTimeout(() => {
+      setCopied(false);
+      setOpen(false);
+    }, 1200);
   };
 
   return (
