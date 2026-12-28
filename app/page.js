@@ -440,7 +440,7 @@ export default function HomePage() {
 
             <FadeIn delay={0.1}>
               <p className="text-lg md:text-xl text-[hsl(var(--muted-foreground))] leading-relaxed max-w-xl">
-                A community-driven library of real, anonymized resumes from people who landed roles at top companies. Transparency, finally.
+                A growing library of anonymized resumes, starting with made-up samples. Landed a job? Share yours and help the next person.
               </p>
             </FadeIn>
 
@@ -630,7 +630,7 @@ export default function HomePage() {
               <span className="font-serif font-bold text-xl tracking-tight">landr.fyi</span>
             </Link>
             <p className="text-[hsl(var(--muted-foreground))] max-w-sm mb-6">
-              A community-driven library of real, anonymized resumes from people who actually got hired at top companies.
+              A growing library of anonymized resumes, starting with made-up samples.
             </p>
           </div>
           <div>

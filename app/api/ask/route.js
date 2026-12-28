@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
-import { checkLimit } from "../../../lib/limits";
+import { addStrike, checkLimit, checkPause } from "../../../lib/limits";
 import { pickResumes } from "../../../lib/pickResumes";
 import { redactPersonalDetails } from "../../../lib/personalDetails";
 
 // The chatbot. Guardrails on the way in: sign-in, usage limits, length limits, contact details removed.
 // On the way out: fixed replies for off-topic and "who is this?" questions, contact details and links
-// removed, and only resumes that exist can be linked. Nothing is stored.
-const MAX_QUESTION = 1000; // keep in sync with app/ask/page.js
+// removed, and only resumes that exist can be linked. Repeated bad messages pause the chat for a while.
+// Messages are never stored.
+const MAX_QUESTION = 1000; // keep in sync with app/components/AskChat.js
 const MAX_ANSWER = 6000;
 const MAX_MESSAGES = 9; // this question and the 4 exchanges before it
 
@@ -81,6 +82,12 @@ export async function POST(request) {
   const { messages } = (await request.json().catch(() => null)) ?? {};
   if (!validMessages(messages)) return fail(`Please ask a question of up to ${MAX_QUESTION.toLocaleString()} characters.`, 400);
 
+  const { minutesLeft, lastChance } = await checkPause(auth.user.id);
+  if (minutesLeft > 0) {
+    const wait = minutesLeft === 1 ? "1 minute" : `${minutesLeft} minutes`;
+    return fail(`The chat is paused for you after several messages it can't help with. You can ask again in about ${wait}.`, 429);
+  }
+
   const limited = await checkLimit("chat", auth.user.id);
   if (limited) return fail(limited.error, limited.status);
 
@@ -119,16 +126,19 @@ export async function POST(request) {
         ...rest,
       ],
     });
-    const offTopic = () => NextResponse.json({ status: "off_topic", answer: FIXED_REPLIES.off_topic, resumes: [] });
-    if (message.stop_reason === "refusal") return offTopic(); // blocked by the AI's own safety filter
+    const decline = async (status) => {
+      await addStrike(auth.user.id);
+      const warning = lastChance ? " One more message like this will pause the chat for 10 minutes." : "";
+      return NextResponse.json({ status, answer: FIXED_REPLIES[status] + warning, resumes: [] });
+    };
+    if (message.stop_reason === "refusal") return decline("off_topic"); // blocked by the AI's own safety filter
     if (message.stop_reason !== "end_turn") {
       console.error("Ask: unusable stop_reason", message.stop_reason);
       return fail("I couldn't answer that. Please try asking in another way.", 502);
     }
 
     const result = JSON.parse(message.content.find((b) => b.type === "text").text);
-    if (result.status === "off_topic") return offTopic();
-    if (result.status === "private") return NextResponse.json({ status: "private", answer: FIXED_REPLIES.private, resumes: [] });
+    if (FIXED_REPLIES[result.status]) return await decline(result.status);
     const answer = redactPersonalDetails(result.answer).trim().slice(0, MAX_ANSWER);
     if (!answer) return fail("I couldn't answer that. Please try asking in another way.", 502);
     const used = [...new Set(result.resume_ids)].map((id) => resumes.find((r) => r.id === id)).filter(Boolean).slice(0, 5);
