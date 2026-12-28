@@ -733,7 +733,10 @@ export default function Submit() {
                 onChange={(e) => setConfirmedText(e.target.checked ? activeText : null)}
                 className="mt-0.5 w-4 h-4 accent-indigo-600"
               />
-              I&apos;ve checked that personal details (name, contact info, links) are removed. This resume will be public.
+              <span>
+                I&apos;ve checked that personal details (name, contact info, links) are removed. This resume will be public.
+                I&apos;m at least 16 and agree to the <a href="/legal" target="_blank" className="text-indigo-600 underline">Terms &amp; Privacy Policy</a>.
+              </span>
             </label>
 
             <button

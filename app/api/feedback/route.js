@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { CONTACT_TOPICS } from "../../../lib/contactTopics";
 
 // Show what people typed as plain text, never as HTML, in the email.
 const escapeHtml = (s) =>
@@ -6,7 +7,9 @@ const escapeHtml = (s) =>
 
 export async function POST(request) {
   try {
-    const { name, email, message } = await request.json();
+    const { name: rawName, email, message, topic: rawTopic } = await request.json();
+    const name = typeof rawName === "string" ? rawName.trim().slice(0, 100) : "";
+    const topic = CONTACT_TOPICS.includes(rawTopic) ? rawTopic : "Feedback"; // the home page form sends no topic
 
     // Block fake/disposable domains
     const blockedDomains = ["abc.com", "test.com", "example.com", "fake.com", "temp.com", "mailinator.com", "guerrillamail.com", "throwaway.email", "yopmail.com", "sharklasers.com", "spam4.me"];
@@ -34,10 +37,10 @@ export async function POST(request) {
         sender: { name: "landr.fyi", email: "noreply@mg.landr.fyi" },
         to: [{ email: "feedback.document257@passmail.net" }],
         replyTo: { email: email, name: name || "Anonymous" },
-        subject: `New Feedback from ${name || "Anonymous"} — landr.fyi`,
+        subject: `[landr.fyi] ${topic} from ${name || "Anonymous"}`,
         htmlContent: `
           <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
-            <h1 style="color: #4f46e5; font-size: 24px; margin-bottom: 8px;">landr.fyi Feedback</h1>
+            <h1 style="color: #4f46e5; font-size: 24px; margin-bottom: 8px;">landr.fyi: ${topic}</h1>
             <hr style="margin-bottom: 24px;" />
             <p><strong>Name:</strong> ${escapeHtml(name || "Not provided")}</p>
             <p><strong>Email:</strong> ${escapeHtml(email)}</p>
