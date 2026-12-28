@@ -19,9 +19,6 @@ export const metadata = {
   title: "landr.fyi — See the resumes that actually got them hired",
   description:
     "A growing library of anonymized resumes, starting with made-up samples. Browse them, ask questions, and share yours.",
-  icons: {
-    icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📄</text></svg>",
-  },
 };
 
 export default function RootLayout({ children }) {
