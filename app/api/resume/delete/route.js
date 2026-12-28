@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { deleteResumeFile } from "../../../../lib/resumeFiles";
 
 // Deletes a resume and its PDF. Runs on the server because visitors aren't
 // allowed to delete from storage. Created on first request so builds work without env vars.
@@ -27,21 +28,7 @@ export async function POST(request) {
     if (error) throw error;
     if (!resume) return NextResponse.json({ error: "Resume not found." }, { status: 404 });
 
-    const bucketUrl = getSupabase().storage.from("resumes").getPublicUrl("").data.publicUrl.replace(/\/*$/, "/");
-    if (resume.file_url?.startsWith(bucketUrl)) {
-      // file_url is set by the browser, so make sure it isn't pointing at someone else's file.
-      const { count, error: countError } = await getSupabase()
-        .from("resumes")
-        .select("id", { count: "exact", head: true })
-        .eq("file_url", resume.file_url);
-      if (countError) throw countError;
-      if (count === 1) {
-        const { error: fileError } = await getSupabase()
-          .storage.from("resumes")
-          .remove([resume.file_url.slice(bucketUrl.length)]);
-        if (fileError) throw fileError;
-      }
-    }
+    await deleteResumeFile(getSupabase(), resume.file_url, 1); // 1: this resume
 
     const { error: deleteError } = await getSupabase()
       .from("resumes")

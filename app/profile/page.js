@@ -93,7 +93,7 @@ export default function ProfilePage() {
 
       <div className="max-w-4xl mx-auto px-6 py-12">
         <h1 className="text-4xl font-extrabold mb-2">Your Submissions</h1>
-        <p className="text-gray-500 mb-10">Resumes you've shared on landr.fyi. You can delete them at any time.</p>
+        <p className="text-gray-500 mb-10">Resumes you've shared on landr.fyi. You can edit or delete them at any time.</p>
 
         {resumes.length === 0 ? (
           <div className="text-center py-20">
@@ -130,6 +130,12 @@ export default function ProfilePage() {
                     className="text-sm text-indigo-600 hover:underline"
                   >
                     View
+                  </a>
+                  <a
+                    href={`/submit?edit=${resume.id}`}
+                    className="text-sm text-indigo-600 hover:underline"
+                  >
+                    Edit
                   </a>
                   <button
                     onClick={() => handleDelete(resume.id)}
