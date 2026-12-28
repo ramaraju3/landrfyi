@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
+import { checkLimit } from "../../../lib/limits";
 
 // Caps keep a single request from running up the API bill.
 // ~20k characters is roughly 6–8 pages of text.
@@ -94,6 +95,9 @@ export async function POST(request) {
       return NextResponse.json({ error: `The ${label} is too long (max ${MAX_CHARS.toLocaleString()} characters).` }, { status: 400 });
     }
   }
+
+  const limited = await checkLimit("ai", userData.user.id);
+  if (limited) return NextResponse.json({ error: limited.error }, { status: limited.status });
 
   // 3. Ask Claude. Nothing is stored: the texts exist only for this request.
   try {

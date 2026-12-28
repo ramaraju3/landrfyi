@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { supabase } from "../../../lib/supabase";
 import ShareButton from "../../components/ShareButton";
+import ResumeBadge from "../../components/ResumeBadge";
+import { PUBLIC_COLUMNS, shareTitle } from "../../../lib/resumes";
 
 export default function ResumePage() {
   const { id } = useParams();
@@ -14,7 +16,7 @@ export default function ResumePage() {
     const fetchResume = async () => {
       const { data, error } = await supabase
         .from("resumes")
-        .select("*")
+        .select(PUBLIC_COLUMNS)
         .eq("id", id)
         .single();
 
@@ -65,10 +67,8 @@ export default function ResumePage() {
                 />
               )}
               <p className="text-gray-500 flex items-center gap-2">
-                {resume.company_name || "Company"} · {resume.industry} · Hired in {resume.year_hired}
-                {resume.verified && (
-                  <span className="bg-green-100 text-green-600 text-xs font-semibold px-2 py-0.5 rounded-full">✅ Verified</span>
-                )}
+                {resume.company_name || "Company"} · {resume.industry} · {resume.is_sample ? "" : "Hired in "}{resume.year_hired}
+                <ResumeBadge resume={resume} />
               </p>
             </div>
           </div>
@@ -76,9 +76,15 @@ export default function ResumePage() {
             <span className="bg-indigo-100 text-indigo-600 text-sm font-semibold px-4 py-2 rounded-full">
               {resume.years_of_experience} yrs exp
             </span>
-            <ShareButton url={`/resume/${resume.id}`} title={`Check out this ${resume.role} resume that landed a job${resume.company_name ? ` at ${resume.company_name}` : ""} on landr.fyi`} />
+            <ShareButton url={`/resume/${resume.id}`} title={shareTitle(resume)} />
           </div>
         </div>
+
+        {resume.is_sample && (
+          <p className="bg-amber-50 text-amber-900 text-sm rounded-xl px-4 py-3 mb-8">
+            This is a made-up sample that shows what a resume here looks like. It isn&apos;t from a real person, and nobody was hired with it.
+          </p>
+        )}
 
         {/* Divider */}
         <hr className="mb-8" />

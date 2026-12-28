@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
+import ResumeBadge from "../components/ResumeBadge";
 
 export default function ProfilePage() {
   const [user, setUser] = useState(null);
@@ -23,7 +24,7 @@ export default function ProfilePage() {
         return;
       }
       setUser(session.user);
-      fetchResumes(session.user.id);
+      fetchResumes();
     };
 
     getUser();
@@ -33,19 +34,15 @@ export default function ProfilePage() {
         window.location.href = "/login";
       } else if (session) {
         setUser(session.user);
-        fetchResumes(session.user.id);
+        fetchResumes();
       }
     });
 
     return () => subscription.unsubscribe();
   }, []);
 
-  const fetchResumes = async (userId) => {
-    const { data, error } = await supabase
-      .from("resumes")
-      .select("*")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false });
+  const fetchResumes = async () => {
+    const { data, error } = await supabase.rpc("my_resumes");
 
     if (!error) setResumes(data);
     setLoading(false);
@@ -122,9 +119,7 @@ export default function ProfilePage() {
                       />
                     )}
                     <h2 className="text-xl font-bold">{resume.role}</h2>
-                    {resume.verified && (
-                      <span className="bg-green-100 text-green-600 text-xs font-semibold px-2 py-0.5 rounded-full">✅ Verified</span>
-                    )}
+                    <ResumeBadge resume={resume} />
                   </div>
                   <p className="text-gray-500 text-sm">{resume.company_name || "Company"} · {resume.industry} · {resume.year_hired}</p>
                   <p className="text-gray-400 text-xs mt-1">Submitted {new Date(resume.created_at).toLocaleDateString()}</p>

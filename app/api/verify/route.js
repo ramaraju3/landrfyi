@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { isPersonalEmail } from "../../../lib/workEmail";
 import { matchCompany } from "../../../lib/companyMatch";
+import { checkLimit } from "../../../lib/limits";
 
 // Service-role client: writes secrets to the private table, which is
 // unreadable by anon/authenticated. This key must never be exposed client-side.
@@ -34,6 +35,9 @@ export async function POST(request) {
     if (isPersonalEmail(workEmail)) {
       return fail("Please use your work email, not a personal one.", 400);
     }
+
+    const limited = await checkLimit("verify", auth.user.id);
+    if (limited) return fail(limited.error, limited.status);
 
     let company = companyName;
     if (!checkOnly) {
