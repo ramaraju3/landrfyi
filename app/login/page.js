@@ -18,7 +18,9 @@ export default function LoginPage() {
       email,
       options: {
         shouldCreateUser: true,
-        emailRedirectTo: "https://landr.fyi/auth/callback",
+        // Return to whichever site the user logged in from (localhost in dev, landr.fyi in prod).
+        // Supabase only honors URLs on its Redirect URLs allowlist.
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
       }
     });
 
