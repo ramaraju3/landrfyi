@@ -59,7 +59,7 @@ export default function Legal() {
             </List>
             <p>You keep ownership of your resume. You give us a non-exclusive, royalty-free, worldwide permission to store, format and show it on landr.fyi until it is deleted.</p>
             <p>You need an account to submit, and each account can share one new resume every 30 days.</p>
-            <p>We don&apos;t check every resume before it appears. Even without your name, someone who knows you may recognize you from your work history.</p>
+            <p>We automatically look for email addresses, phone numbers and links, but this can miss some, and it can&apos;t detect names or street addresses. Nobody reviews resumes before they appear. Even without your name, someone who knows you may recognize you from your work history.</p>
             <p>Resumes marked &ldquo;Sample&rdquo; are made-up examples that we added. They don&apos;t describe real people.</p>
           </Item>
           <Item title="4. Editing and deleting a resume">
