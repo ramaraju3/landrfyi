@@ -108,7 +108,7 @@ function Nav({ onFeedback }) {
             <MessageSquare className="w-4 h-4" /> Feedback
           </button>
           <AuthLink className="text-sm font-medium text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors" />
-          <Button href="/browse" size="md">Browse Resumes</Button>
+          <Button href="/browse" size="md">Browse<span className="hidden sm:inline">&nbsp;Resumes</span></Button>
         </div>
       </div>
       {/* Phones: the links above are hidden, so show them in their own row */}

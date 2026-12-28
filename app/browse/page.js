@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 import ShareButton from "../components/ShareButton";
@@ -56,11 +57,11 @@ export default function Browse() {
   return (
     <main className="min-h-screen bg-white text-gray-900">
       {/* Nav */}
-      <nav className="flex justify-between items-center px-8 py-6 max-w-6xl mx-auto border-b">
-        <a href="/" className="text-3xl font-bold text-indigo-600">landr.fyi</a>
-        <div className="flex items-center gap-4">
+      <nav className="flex justify-between items-center px-4 sm:px-8 py-6 max-w-6xl mx-auto border-b">
+        <Link href="/" className="text-2xl sm:text-3xl font-bold text-indigo-600">landr.fyi</Link>
+        <div className="flex items-center gap-3 sm:gap-4">
           <AuthLink className="text-sm text-gray-500 hover:text-indigo-600 transition" />
-          <a href="/submit" className="bg-indigo-600 text-white px-5 py-2 rounded-full text-sm font-medium hover:bg-indigo-700 transition">
+          <a href="/submit" className="bg-indigo-600 text-white px-4 sm:px-5 py-2 rounded-full whitespace-nowrap text-sm font-medium hover:bg-indigo-700 transition">
             Share Yours
           </a>
         </div>

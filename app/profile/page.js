@@ -1,19 +1,31 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { supabase } from "../../lib/supabase";
 import ResumeBadge from "../components/ResumeBadge";
 
 export default function ProfilePage() {
+  const router = useRouter();
   const [user, setUser] = useState(null);
   const [resumes, setResumes] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+
+  const fetchResumes = async () => {
+    const { data, error } = await supabase.rpc("my_resumes");
+
+    setLoadError(!!error);
+    if (!error) setResumes(data);
+    setLoading(false);
+  };
 
   useEffect(() => {
     const getUser = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
-        window.location.href = "/login";
+        router.replace("/login");
         return;
       }
       // Just logged in from another page: go back to it (known pages only).
@@ -31,7 +43,7 @@ export default function ProfilePage() {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") {
-        window.location.href = "/login";
+        router.replace("/login");
       } else if (session) {
         setUser(session.user);
         fetchResumes();
@@ -39,14 +51,7 @@ export default function ProfilePage() {
     });
 
     return () => subscription.unsubscribe();
-  }, []);
-
-  const fetchResumes = async () => {
-    const { data, error } = await supabase.rpc("my_resumes");
-
-    if (!error) setResumes(data);
-    setLoading(false);
-  };
+  }, [router]);
 
   const handleDelete = async (id) => {
     if (!confirm("Are you sure you want to delete this resume?")) return;
@@ -67,7 +72,7 @@ export default function ProfilePage() {
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
-    window.location.href = "/";
+    router.push("/");
   };
 
   if (loading) return (
@@ -79,7 +84,7 @@ export default function ProfilePage() {
   return (
     <main className="min-h-screen bg-white text-gray-900">
       <nav className="flex justify-between items-center px-8 py-6 max-w-6xl mx-auto border-b">
-        <a href="/" className="text-3xl font-bold text-indigo-600">landr.fyi</a>
+        <Link href="/" className="text-3xl font-bold text-indigo-600">landr.fyi</Link>
         <div className="flex items-center gap-4">
           <span className="text-sm text-gray-500">{user?.email}</span>
           <button
@@ -93,9 +98,10 @@ export default function ProfilePage() {
 
       <div className="max-w-4xl mx-auto px-6 py-12">
         <h1 className="text-4xl font-extrabold mb-2">Your Submissions</h1>
-        <p className="text-gray-500 mb-10">Resumes you've shared on landr.fyi. You can edit or delete them at any time.</p>
+        <p className="text-gray-500 mb-10">Resumes you&apos;ve shared on landr.fyi. You can edit or delete them at any time.</p>
 
-        {resumes.length === 0 ? (
+        {loadError && <p role="alert" className="text-red-500 mb-6">Couldn&apos;t load your resumes. Please refresh the page.</p>}
+        {loadError && resumes.length === 0 ? null : resumes.length === 0 ? (
           <div className="text-center py-20">
             <div className="text-5xl mb-4">📄</div>
             <h2 className="text-xl font-bold mb-2">No submissions yet</h2>

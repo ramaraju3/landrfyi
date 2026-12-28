@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
+import Link from "next/link";
 import { supabase } from "../../lib/supabase";
 import { extractTextFromFile } from "../../lib/extractText";
 import { redactSelection } from "../../lib/redact";
@@ -330,7 +331,7 @@ export default function Submit() {
           className={`w-full border px-4 py-3 rounded-xl outline-none focus:ring-2 focus:ring-indigo-300 ${workEmail && isPersonalEmail(workEmail) ? "border-red-300 focus:ring-red-200" : ""}`}
         />
         {workEmail && isPersonalEmail(workEmail) ? (
-          <p className="text-xs text-red-400 mt-1">⚠️ Please use your work email, not a personal one. This is used for verification only and won't be shown publicly.</p>
+          <p className="text-xs text-red-400 mt-1">⚠️ Please use your work email, not a personal one. This is used for verification only and won&apos;t be shown publicly.</p>
         ) : (
           <p className="text-xs text-gray-400 mt-1">Must be your email at the company below. We&apos;ll send a one-time link, and never show your email publicly.</p>
         )}
@@ -446,9 +447,9 @@ export default function Submit() {
     <main className="min-h-screen bg-white text-gray-900">
       {/* Nav */}
       <nav className="flex justify-between items-center px-8 py-6 max-w-6xl mx-auto border-b">
-        <a href="/" className="text-3xl font-bold text-indigo-600">
+        <Link href="/" className="text-3xl font-bold text-indigo-600">
           landr.fyi
-        </a>
+        </Link>
         <a
           href="/browse"
           className="text-sm text-gray-500 hover:text-indigo-600 transition"

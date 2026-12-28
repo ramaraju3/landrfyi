@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 import { extractTextFromFile } from "../../lib/extractText";
 
@@ -27,6 +28,7 @@ function barColor(score) {
 }
 
 export default function EvaluatePage() {
+  const router = useRouter();
   const [session, setSession] = useState(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [jobDescription, setJobDescription] = useState("");
@@ -39,7 +41,7 @@ export default function EvaluatePage() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!session) {
-        window.location.href = "/login?next=/evaluate";
+        router.replace("/login?next=/evaluate");
         return;
       }
       setSession(session);
@@ -47,7 +49,7 @@ export default function EvaluatePage() {
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
     return () => subscription.unsubscribe();
-  }, []);
+  }, [router]);
 
   const handleFile = async (e) => {
     const file = e.target.files?.[0];

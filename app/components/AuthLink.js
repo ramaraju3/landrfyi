@@ -13,7 +13,7 @@ export default function AuthLink({ className = "" }) {
   }, []);
 
   return (
-    <Link href={loggedIn ? "/profile" : "/login"} className={className}>
+    <Link href={loggedIn ? "/profile" : "/login"} className={`whitespace-nowrap ${className}`}>
       {loggedIn ? "My profile" : "Sign in"}
     </Link>
   );
