@@ -18,6 +18,13 @@ const getAnthropic = () => (anthropic ??= new Anthropic({ apiKey: process.env.AN
 
 const SYSTEM_PROMPT = `You are an experienced technical recruiter. You compare one resume against one job description and judge how well the candidate fits the role.
 
+First set input_problem:
+- "swapped": the resume text is a job description and the job description text is a resume.
+- "not_a_resume": the resume text is clearly something else, such as a recipe, an essay, a question or a job posting. Also use this if neither text is what it should be.
+- "not_a_job_description": the job description text is clearly something else, such as an essay request, a question or a resume.
+- "none": everything else. Short, informal, badly formatted, anonymized, partial or non-English documents still count, and so do resumes that don't fit the job at all. When unsure, use "none".
+If there is a problem, use 0 for the scores, an empty summary and empty lists.
+
 Score each category from 0 to 100:
 - skills: how many of the required and preferred skills, tools and technologies the resume shows, counting clear equivalents (e.g. "Postgres" satisfies "SQL databases").
 - experience: whether the depth and type of past work matches what the role needs.
@@ -35,6 +42,7 @@ Give 3 to 5 suggestions, most impactful first. Suggestions must be specific, hon
 const RESULT_SCHEMA = {
   type: "object",
   properties: {
+    input_problem: { type: "string", enum: ["none", "swapped", "not_a_resume", "not_a_job_description"] },
     overall_score: { type: "integer" },
     summary: { type: "string" },
     category_scores: {
@@ -53,6 +61,7 @@ const RESULT_SCHEMA = {
     suggestions: { type: "array", items: { type: "string" } },
   },
   required: [
+    "input_problem",
     "overall_score",
     "summary",
     "category_scores",
@@ -61,6 +70,12 @@ const RESULT_SCHEMA = {
     "suggestions",
   ],
   additionalProperties: false,
+};
+
+const INPUT_PROBLEMS = {
+  swapped: "Your resume and the job description look swapped. Please switch them and try again.",
+  not_a_resume: "This doesn't look like a resume. Please paste your full resume and try again.",
+  not_a_job_description: "This doesn't look like a job description. Please paste the full job posting and try again.",
 };
 
 const clamp = (n) => Math.max(0, Math.min(100, Math.round(Number(n) || 0)));
@@ -126,7 +141,10 @@ export async function POST(request) {
     }
 
     const textBlock = message.content.find((b) => b.type === "text");
-    const result = JSON.parse(textBlock.text);
+    const { input_problem, ...result } = JSON.parse(textBlock.text);
+    if (INPUT_PROBLEMS[input_problem]) {
+      return NextResponse.json({ error: INPUT_PROBLEMS[input_problem] }, { status: 422 });
+    }
 
     // Structured outputs guarantee the shape but not the 0–100 range.
     result.overall_score = clamp(result.overall_score);
