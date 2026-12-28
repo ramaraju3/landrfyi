@@ -5,6 +5,7 @@ import { supabase } from "../../lib/supabase";
 import { extractTextFromFile } from "../../lib/extractText";
 import { redactSelection } from "../../lib/redact";
 import { isPersonalEmail } from "../../lib/workEmail";
+import { nextShareDate, formatDate } from "../../lib/monthlyLimit";
 
 const ACCEPTED_MIME_TYPES = new Set([
   "application/pdf",
@@ -42,6 +43,11 @@ export default function Submit() {
   const [displayMode, setDisplayMode] = useState("text"); // "text" | "file" (a PDF built from the text)
   const [dragOver, setDragOver] = useState(false);
 
+  const [editing, setEditing] = useState(null); // the saved resume, when opened with /submit?edit=ID
+  const [savedId, setSavedId] = useState(null);
+  const [nextDate, setNextDate] = useState(null); // set when they already shared one in the last 30 days
+  const [loadError, setLoadError] = useState("");
+
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [workEmail, setWorkEmail] = useState("");
@@ -61,7 +67,27 @@ export default function Submit() {
   useEffect(() => {
     const getUser = async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      if (session) setCurrentUser(session.user);
+      if (session) {
+        setCurrentUser(session.user);
+        const editId = new URLSearchParams(window.location.search).get("edit");
+        const { data: mine, error } = await supabase.rpc("my_resumes");
+        if (error) {
+          setLoadError("Couldn't load your resumes. Please refresh the page.");
+        } else if (editId) {
+          const saved = mine.find((r) => String(r.id) === editId);
+          if (saved) {
+            setEditing(saved);
+            setForm((f) => Object.fromEntries(Object.keys(f).map((key) => [key, saved[key] ?? ""])));
+            setPasteText(saved.resume_text ?? "");
+            setMode("paste");
+            setDisplayMode(saved.display_mode === "file" ? "file" : "text");
+          } else {
+            setLoadError("We couldn't find that resume in your account.");
+          }
+        } else {
+          setNextDate(nextShareDate(mine));
+        }
+      }
       setAuthChecked(true);
       setMaxYear(new Date().getFullYear());
     };
@@ -201,6 +227,9 @@ export default function Submit() {
     ? "text-red-500 font-medium"
     : "text-green-600";
 
+  const keepsBadge =
+    editing?.verified && editing.company_name.trim().toLowerCase() === form.company_name.trim().toLowerCase();
+
   const isSubmitDisabled =
     loading ||
     extracting ||
@@ -229,75 +258,40 @@ export default function Submit() {
     }
     setLoading(true);
 
-    if (workEmail && isPersonalEmail(workEmail)) {
+    if (workEmail && !keepsBadge && isPersonalEmail(workEmail)) {
       alert("Please use a work email address for verification.");
       setLoading(false);
       return;
     }
 
-    if (workEmail) {
+    if (workEmail && !keepsBadge) {
       const problem = await requestVerification({ companyName: form.company_name, checkOnly: true });
       if (problem) {
-        alert(`${problem}\n\nFix it, or clear the Work Email field to submit without a badge.`);
+        alert(`${problem}\n\nFix it, or clear the Work Email field to save without a badge.`);
         setLoading(false);
         return;
       }
     }
 
-    let fileUrl = null;
+    // The file they picked is never uploaded: it still has their personal details.
+    // "Show as PDF" is built on the server from this final text.
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await fetch("/api/resume/save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token}` },
+      body: JSON.stringify({ ...form, resume_text: activeText, display_mode: displayMode, resumeId: editing?.id }),
+    }).catch(() => null);
+    const saved = await res?.json().catch(() => null);
 
-    // Never upload the file the user picked: it still has their personal details.
-    // To show a PDF, build a new one from the final (anonymized, edited) text.
-    if (mode === "upload" && displayMode === "file") {
-      let pdf;
-      try {
-        const { textToPdf } = await import("../../lib/textToPdf");
-        pdf = await textToPdf(activeText);
-      } catch (err) {
-        console.error(err);
-        alert("Couldn't create the PDF. Please try again, or choose \"Show as text only\".");
-        setLoading(false);
-        return;
-      }
-
-      const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.pdf`;
-      const { error: uploadError } = await supabase.storage
-        .from("resumes")
-        .upload(filename, new Blob([pdf], { type: "application/pdf" }), { contentType: "application/pdf" });
-
-      if (uploadError) {
-        alert("File upload failed. Please try again.");
-        setLoading(false);
-        return;
-      }
-
-      const { data: urlData } = supabase.storage
-        .from("resumes")
-        .getPublicUrl(filename);
-      fileUrl = urlData.publicUrl;
-    }
-
-    const { data: inserted, error } = await supabase.from("resumes").insert([
-      {
-        ...form,
-        resume_text: activeText,
-        file_url: fileUrl,
-        display_mode: fileUrl ? "file" : "text",
-        years_of_experience: parseInt(form.years_of_experience),
-        year_hired: parseInt(form.year_hired),
-        user_id: currentUser ? currentUser.id : null,
-      },
-    ]).select("id").single();
-
-    if (!error) {
-      if (workEmail && inserted) {
-        const problem = await requestVerification({ resumeId: inserted.id });
+    if (res?.ok) {
+      if (workEmail && !keepsBadge) {
+        const problem = await requestVerification({ resumeId: saved.id });
         setVerificationSent(!problem);
         setVerifyError(problem);
       }
-
+      setSavedId(saved.id);
       setSubmitted(true);
-    } else alert("Something went wrong, please try again.");
+    } else alert(saved?.error || "Something went wrong, please try again.");
 
     setLoading(false);
   };
@@ -320,15 +314,17 @@ export default function Submit() {
       </div>
 
       {/* Work Email */}
+      {keepsBadge ? (
+        <p className="bg-green-50 text-green-800 text-sm rounded-xl px-4 py-3">✅ Verified at {editing.company_name}. Changing the company removes the badge.</p>
+      ) : (
       <div>
         <label className="block text-sm font-medium mb-1">Work Email <span className="text-gray-400 font-normal">(optional — for verified badge)</span></label>
         <input
           type="email"
-          disabled={!currentUser}
-          placeholder={authChecked && !currentUser ? "Sign in to get a verified badge" : "yourname@company.com"}
+          placeholder="yourname@company.com"
           value={workEmail}
           onChange={(e) => setWorkEmail(e.target.value)}
-          className={`w-full border px-4 py-3 rounded-xl outline-none focus:ring-2 focus:ring-indigo-300 disabled:bg-gray-50 ${workEmail && isPersonalEmail(workEmail) ? "border-red-300 focus:ring-red-200" : ""}`}
+          className={`w-full border px-4 py-3 rounded-xl outline-none focus:ring-2 focus:ring-indigo-300 ${workEmail && isPersonalEmail(workEmail) ? "border-red-300 focus:ring-red-200" : ""}`}
         />
         {workEmail && isPersonalEmail(workEmail) ? (
           <p className="text-xs text-red-400 mt-1">⚠️ Please use your work email, not a personal one. This is used for verification only and won't be shown publicly.</p>
@@ -336,6 +332,7 @@ export default function Submit() {
           <p className="text-xs text-gray-400 mt-1">Must be your email at the company below. We&apos;ll send a one-time link, and never show your email publicly.</p>
         )}
       </div>
+      )}
 
       {/* Company Name */}
       <div>
@@ -458,7 +455,7 @@ export default function Submit() {
       </nav>
 
       <div className="max-w-2xl mx-auto px-6 py-12">
-        <h1 className="text-4xl font-extrabold mb-2">Share Your Resume</h1>
+        <h1 className="text-4xl font-extrabold mb-2">{editing ? "Edit Your Resume" : "Share Your Resume"}</h1>
         <p className="text-gray-500 mb-10">
           You landed the job — help others do the same. Remove your name,
           contact info, and any identifying details before submitting.
@@ -467,7 +464,7 @@ export default function Submit() {
         {submitted ? (
           <div className="text-center py-20">
             <div className="text-6xl mb-4">🎉</div>
-            <h2 className="text-2xl font-bold mb-2">Thank you for contributing!</h2>
+            <h2 className="text-2xl font-bold mb-2">{editing ? "Your changes are saved" : "Thank you for contributing!"}</h2>
             <p className="text-gray-500 mb-6">Your resume will help others land their dream job.</p>
             {verificationSent && (
               <p className="text-indigo-600 font-medium mb-6">📧 Verification email sent to {workEmail} — click the link to get your verified badge.</p>
@@ -476,20 +473,30 @@ export default function Submit() {
               <p className="text-amber-600 font-medium mb-6">Your resume was saved, but without a badge: {verifyError}</p>
             )}
             <a
-              href="/browse"
+              href={`/resume/${savedId}`}
               className="bg-indigo-600 text-white px-6 py-3 rounded-full font-semibold hover:bg-indigo-700 transition"
             >
-              Browse Resumes
+              See Your Resume
             </a>
+          </div>
+        ) : !authChecked ? (
+          <p className="text-gray-400">Loading...</p>
+        ) : !currentUser ? (
+          <div className="bg-indigo-50 rounded-2xl p-8 text-center">
+            <h2 className="text-xl font-bold mb-2">Sign in to share your resume</h2>
+            <p className="text-gray-600 mb-6">It&apos;s free and takes one email link. Your email is never shown, and you can edit or delete your resume at any time.</p>
+            <a href="/login?next=/submit" className="inline-block bg-indigo-600 text-white px-6 py-3 rounded-full font-semibold hover:bg-indigo-700 transition">Sign in</a>
+          </div>
+        ) : loadError ? (
+          <p className="text-red-500">{loadError}</p>
+        ) : nextDate ? (
+          <div className="bg-indigo-50 rounded-2xl p-8 text-center">
+            <h2 className="text-xl font-bold mb-2">You&apos;ve already shared a resume this month</h2>
+            <p className="text-gray-600 mb-6">You can share one every 30 days, so your next one can go up on {formatDate(nextDate)}. Until then, you can edit or delete your current one.</p>
+            <a href="/profile" className="inline-block bg-indigo-600 text-white px-6 py-3 rounded-full font-semibold hover:bg-indigo-700 transition">Go to my profile</a>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-            {authChecked && !currentUser && (
-              <p className="bg-indigo-50 text-gray-700 text-sm rounded-xl px-4 py-3">
-                <a href="/login?next=/submit" className="text-indigo-600 font-semibold hover:underline">Sign in first</a>{" "}
-                to use Anonymize with AI, get a verified badge, and be able to delete your resume later. You can also submit without an account.
-              </p>
-            )}
             {metaFields}
 
             {/* ── Resume section ── */}
@@ -652,29 +659,6 @@ export default function Submit() {
                         </div>
                       )}
 
-                      {/* Display preference */}
-                      {file && (
-                        <div>
-                          <label className="block text-sm font-medium mb-2">How should this be displayed?</label>
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setDisplayMode("file")}
-                              className={`px-4 py-2 rounded-full text-sm font-medium transition ${displayMode === "file" ? "bg-indigo-600 text-white" : "border text-gray-500 hover:border-indigo-300"}`}
-                            >
-                              📄 Show as PDF
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setDisplayMode("text")}
-                              className={`px-4 py-2 rounded-full text-sm font-medium transition ${displayMode === "text" ? "bg-indigo-600 text-white" : "border text-gray-500 hover:border-indigo-300"}`}
-                            >
-                              📝 Show as text only
-                            </button>
-                          </div>
-                          <p className="text-xs text-gray-400 mt-2">Your original file is never uploaded. A PDF is made from the text above, so its layout will be simpler.</p>
-                        </div>
-                      )}
                     </div>
                   )}
                 </div>
@@ -725,6 +709,30 @@ export default function Submit() {
               )}
             </div>
 
+            {/* Display preference */}
+            {activeText && !extracting && (
+              <div>
+                <label className="block text-sm font-medium mb-2">How should this be displayed?</label>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setDisplayMode("file")}
+                    className={`px-4 py-2 rounded-full text-sm font-medium transition ${displayMode === "file" ? "bg-indigo-600 text-white" : "border text-gray-500 hover:border-indigo-300"}`}
+                  >
+                    📄 Show as PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDisplayMode("text")}
+                    className={`px-4 py-2 rounded-full text-sm font-medium transition ${displayMode === "text" ? "bg-indigo-600 text-white" : "border text-gray-500 hover:border-indigo-300"}`}
+                  >
+                    📝 Show as text only
+                  </button>
+                </div>
+                <p className="text-xs text-gray-400 mt-2">Your original file is never uploaded. A PDF is made from the text above, so its layout will be simple.</p>
+              </div>
+            )}
+
             <label className="flex items-start gap-3 text-sm text-gray-700 cursor-pointer">
               <input
                 type="checkbox"
@@ -744,7 +752,7 @@ export default function Submit() {
               disabled={isSubmitDisabled}
               className="bg-indigo-600 text-white px-6 py-4 rounded-full font-semibold hover:bg-indigo-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? "Submitting…" : "Submit Resume"}
+              {loading ? "Saving…" : editing ? "Save Changes" : "Submit Resume"}
             </button>
           </form>
         )}

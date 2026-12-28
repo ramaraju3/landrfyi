@@ -58,11 +58,12 @@ export default function Legal() {
               <li>You understand that it will be public, together with the role, company, industry, years of experience and year hired you enter.</li>
             </List>
             <p>You keep ownership of your resume. You give us a non-exclusive, royalty-free, worldwide permission to store, format and show it on landr.fyi until it is deleted.</p>
+            <p>You need an account to submit, and each account can share one new resume every 30 days.</p>
             <p>We don&apos;t check every resume before it appears. Even without your name, someone who knows you may recognize you from your work history.</p>
             <p>Resumes marked &ldquo;Sample&rdquo; are made-up examples that we added. They don&apos;t describe real people.</p>
           </Item>
-          <Item title="4. Deleting a resume">
-            <p>If you were signed in when you submitted, you can delete the resume from your profile page. Otherwise, ask us through the <ContactLink />. We can&apos;t remove copies that other people or search engines have already made.</p>
+          <Item title="4. Editing and deleting a resume">
+            <p>You can edit or delete your resume from your profile page at any time. If you change the company, a verified badge is removed. If you can&apos;t get into your account, ask us through the <ContactLink />. We can&apos;t remove copies that other people or search engines have already made.</p>
           </Item>
           <Item title="5. AI features">
             <p>&ldquo;Anonymize with AI&rdquo; and &ldquo;Resume Match&rdquo; use artificial intelligence, which makes mistakes. The anonymizer can miss personal details, so check the result yourself before submitting. Resume Match scores are estimates to help you improve your resume. They are not hiring decisions or career advice, and employers must not use them to screen candidates.</p>
@@ -103,11 +104,11 @@ export default function Legal() {
           <Item title="1. What we collect">
             <List>
               <li><strong>Your resume submission:</strong> the text you submit and the details you enter with it. This is public. Your original file stays on your device and is never uploaded.</li>
-              <li><strong>Your account email,</strong> if you sign in. It is not shown publicly. A resume you submit while signed in is linked to your account by an ID number.</li>
+              <li><strong>Your account email,</strong> if you sign in. It is not shown publicly. Resumes you submit are linked to your account by a private ID number.</li>
               <li><strong>Your work email,</strong> if you ask for a verified badge. It is stored privately and never shown.</li>
               <li><strong>Messages</strong> you send us, with your email address and your name if you give it.</li>
               <li><strong>Visits:</strong> a count of visitors, the number of views of each resume, and general usage statistics.</li>
-              <li><strong>Usage limits:</strong> to prevent abuse, we count how often AI features, badge requests and the contact form are used. For the contact form, we use a scrambled code made from your IP address, not the address itself. We delete old counts after about two days, the next time someone uses one of these features.</li>
+              <li><strong>Usage limits:</strong> to prevent abuse, we count how often AI features, badge requests, resume submissions and the contact form are used. For the contact form, we use a scrambled code made from your IP address, not the address itself. We delete old counts after about two days, the next time someone uses one of these features.</li>
             </List>
           </Item>
           <Item title="2. How we use it">
@@ -135,7 +136,7 @@ export default function Legal() {
             <p>We keep resumes and account emails until they are deleted. Deleting a resume also deletes its PDF and the work email used for its badge. Backups may last a little longer.</p>
           </Item>
           <Item title="7. Your choices">
-            <p>You can delete your resumes from your profile page. To delete your account, or to see or correct what we hold about you, use the <ContactLink />. We&apos;ll respond within 30 days, and may ask you to confirm that the request is really from you.</p>
+            <p>You can edit or delete your resumes from your profile page. To delete your account, or to see or correct what we hold about you, use the <ContactLink />. We&apos;ll respond within 30 days, and may ask you to confirm that the request is really from you.</p>
           </Item>
           <Item title="8. Children">
             <p>landr.fyi is not for anyone under 16. If you believe someone under 16 has given us information, tell us and we&apos;ll delete it.</p>
