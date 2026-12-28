@@ -66,7 +66,7 @@ export default function Legal() {
             <p>You can edit or delete your resume from your profile page at any time. If you change the company, a verified badge is removed. If you can&apos;t get into your account, ask us through the <ContactLink />. We can&apos;t remove copies that other people or search engines have already made.</p>
           </Item>
           <Item title="5. AI features">
-            <p>&ldquo;Anonymize with AI&rdquo; and &ldquo;Resume Match&rdquo; use artificial intelligence, which makes mistakes. The anonymizer can miss personal details, so check the result yourself before submitting. Resume Match scores are estimates to help you improve your resume. They are not hiring decisions or career advice, and employers must not use them to screen candidates.</p>
+            <p>&ldquo;Anonymize with AI&rdquo;, &ldquo;Resume Match&rdquo; and &ldquo;Ask Landr&rdquo; use artificial intelligence, which makes mistakes. The anonymizer can miss personal details, so check the result yourself before submitting. Resume Match scores are estimates to help you improve your resume, and Ask Landr answers can be wrong or incomplete. They are not hiring decisions or career advice, and employers must not use them to screen candidates.</p>
           </Item>
           <Item title="6. Verified badges">
             <p>A badge means that the person who submitted the resume confirmed an email address at the company shown. It does not mean that we checked the resume&apos;s contents, or that the company endorses it. You may only request a badge with a work email you are allowed to use.</p>
@@ -115,7 +115,7 @@ export default function Legal() {
             <p>To run the site, sign you in, confirm badges, answer messages, and prevent abuse. We don&apos;t sell your information or use it for advertising.</p>
           </Item>
           <Item title="3. AI features">
-            <p>When you use &ldquo;Anonymize with AI&rdquo; or &ldquo;Resume Match&rdquo;, the text you provide, including any personal details still in it, is sent to Anthropic, which runs the AI. We don&apos;t save the text you enter in Resume Match, or the version you send to the anonymizer. Anthropic may keep it for a limited time under its own <a href="https://privacy.claude.com" className="text-indigo-600 underline">privacy terms</a>.</p>
+            <p>When you use &ldquo;Anonymize with AI&rdquo;, &ldquo;Resume Match&rdquo; or &ldquo;Ask Landr&rdquo;, the text you provide, including any personal details still in it, is sent to Anthropic, which runs the AI. We don&apos;t save the text you enter in Resume Match, the version you send to the anonymizer, or your Ask Landr chats. Ask Landr also sends Anthropic the public resumes on this site so it can answer questions about them. Email addresses, phone numbers and links are removed from your Ask Landr questions first, when we can detect them. Anthropic may keep what we send for a limited time under its own <a href="https://privacy.claude.com" className="text-indigo-600 underline">privacy terms</a>.</p>
           </Item>
           <Item title="4. Companies that help us run the site">
             <p>They receive only what they need for their part:</p>

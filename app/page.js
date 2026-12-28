@@ -96,6 +96,9 @@ function Nav({ onFeedback }) {
           <Link href="/evaluate" className="text-sm font-medium text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors">
             Resume Match
           </Link>
+          <Link href="/ask" className="text-sm font-medium text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors">
+            Ask Landr
+          </Link>
         </div>
         <div className="flex items-center gap-4">
           <button
@@ -110,9 +113,9 @@ function Nav({ onFeedback }) {
       </div>
       {/* Phones: the links above are hidden, so show them in their own row */}
       <div className="md:hidden px-6 pb-3 flex justify-between text-sm font-medium text-[hsl(var(--muted-foreground))]">
-        <Link href="#how-it-works">How it works</Link>
         <Link href="/submit">Submit</Link>
         <Link href="/evaluate">Resume Match</Link>
+        <Link href="/ask">Ask Landr</Link>
         <button onClick={onFeedback} className="sm:hidden">Feedback</button>
       </div>
     </nav>
@@ -636,6 +639,7 @@ export default function HomePage() {
               <li><Link href="/browse" className="hover:text-[hsl(var(--foreground))] transition-colors">Browse Resumes</Link></li>
               <li><Link href="/submit" className="hover:text-[hsl(var(--foreground))] transition-colors">Submit Yours</Link></li>
               <li><Link href="/evaluate" className="hover:text-[hsl(var(--foreground))] transition-colors">Resume Match</Link></li>
+              <li><Link href="/ask" className="hover:text-[hsl(var(--foreground))] transition-colors">Ask Landr</Link></li>
               <li><Link href="#how-it-works" className="hover:text-[hsl(var(--foreground))] transition-colors">How it works</Link></li>
             </ul>
           </div>
