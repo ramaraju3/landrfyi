@@ -8,9 +8,6 @@ import { redactSelection } from "../../lib/redact";
 const ACCEPTED_MIME_TYPES = new Set([
   "application/pdf",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "image/png",
-  "image/jpeg",
-  "image/webp",
 ]);
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -18,7 +15,6 @@ const MAX_CHARS = 10000;
 
 function fileIcon(file) {
   if (!file) return "📄";
-  if (file.type.startsWith("image/")) return "🖼️";
   if (file.type === "application/pdf") return "📕";
   return "📝";
 }
@@ -35,14 +31,14 @@ export default function Submit() {
     resume_text: "",
   });
   const [pasteText, setPasteText] = useState("");
+  const [confirmedText, setConfirmedText] = useState(null); // the exact text the user confirmed is anonymized
 
   // Upload state
   const [file, setFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState(null);
   const [extractedText, setExtractedText] = useState("");
   const [extracting, setExtracting] = useState(false);
   const [fileError, setFileError] = useState("");
-  const [displayMode, setDisplayMode] = useState("text"); // "text" | "file"
+  const [displayMode, setDisplayMode] = useState("text"); // "text" | "file" (a PDF built from the text)
   const [dragOver, setDragOver] = useState(false);
 
   const [submitted, setSubmitted] = useState(false);
@@ -78,19 +74,21 @@ export default function Submit() {
     setForm({ ...form, [e.target.name]: e.target.value });
 
   const clearFile = useCallback(() => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
     setFile(null);
-    setPreviewUrl(null);
     setExtractedText("");
     setFileError("");
     setDisplayMode("text");
     if (fileInputRef.current) fileInputRef.current.value = "";
-  }, [previewUrl]);
+  }, []);
 
   const handleFile = useCallback(async (selected) => {
     setFileError("");
     if (!ACCEPTED_MIME_TYPES.has(selected.type)) {
-      setFileError("Unsupported file type. Please upload a PDF, Word doc (.docx), or image.");
+      setFileError(
+        selected.type.startsWith("image/")
+          ? "Images can't be anonymized. Please upload a PDF or Word file, or paste the text."
+          : "Unsupported file type. Please upload a PDF or Word doc (.docx)."
+      );
       return;
     }
     if (selected.size > MAX_FILE_BYTES) {
@@ -101,12 +99,6 @@ export default function Submit() {
     setFile(selected);
     setExtractedText("");
 
-    if (selected.type.startsWith("image/")) {
-      setPreviewUrl(URL.createObjectURL(selected));
-      setDisplayMode("file");
-      return;
-    }
-
     setExtracting(true);
     try {
       const text = await extractTextFromFile(selected);
@@ -114,12 +106,13 @@ export default function Submit() {
         setExtractedText(text);
         setDisplayMode("text");
       } else {
-        setFileError("Could not extract text. The file will be saved as-is.");
-        setDisplayMode("file");
+        // e.g. a scanned PDF: nothing to anonymize, so don't accept it.
+        setFile(null);
+        setFileError("Couldn't find any text in that file (it may be a scan). Please paste the text instead.");
       }
     } catch {
-      setFileError("Extraction failed. The file will be saved as-is.");
-      setDisplayMode("file");
+      setFile(null);
+      setFileError("Couldn't read that file. Please paste the text instead.");
     } finally {
       setExtracting(false);
     }
@@ -177,19 +170,7 @@ export default function Submit() {
     setRedactHistory(redactHistory.slice(0, -1));
   };
 
-  const acceptAnonymized = async () => {
-    // Showing a PDF: rebuild it from the reviewed text so manual redactions are in the file too.
-    if (mode === "upload" && file?.type === "application/pdf" && displayMode === "file") {
-      try {
-        const { textToPdf } = await import("../../lib/textToPdf");
-        const pdf = await textToPdf(anonymizedPreview);
-        setFile(new File([pdf], `anonymized-${file.name}`, { type: "application/pdf" }));
-      } catch (err) {
-        console.error(err);
-        alert("Couldn't create the anonymized PDF. Please try again.");
-        return;
-      }
-    }
+  const acceptAnonymized = () => {
     setForm(f => ({ ...f, resume_text: anonymizedPreview }));
     setPasteText(anonymizedPreview);
     if (typeof setExtractedText === "function") setExtractedText(anonymizedPreview);
@@ -201,10 +182,10 @@ export default function Submit() {
     setAnonymizedPreview("");
   };
 
-  const isImage = file?.type.startsWith("image/");
   const activeText = mode === "paste" ? pasteText : extractedText;
   const overLimit = activeText.length > MAX_CHARS;
   const underMin = activeText.length < 200;
+  const confirmed = confirmedText === activeText; // any later edit unticks the box
 
   const lengthLabel = () => {
     if (underMin)
@@ -225,13 +206,13 @@ export default function Submit() {
   const isSubmitDisabled =
     loading ||
     extracting ||
-    (mode === "upload" && !file) ||
-    (mode === "upload" && !isImage && overLimit) ||
-    (mode === "paste" && (underMin || overLimit));
+    underMin ||
+    overLimit ||
+    !confirmed;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (mode === "paste" && underMin) {
+    if (underMin) {
       alert("Please add more detail — minimum 200 characters.");
       return;
     }
@@ -245,12 +226,24 @@ export default function Submit() {
 
     let fileUrl = null;
 
-    if (file) {
-      const ext = file.name.split(".").pop().toLowerCase();
-      const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+    // Never upload the file the user picked: it still has their personal details.
+    // To show a PDF, build a new one from the final (anonymized, edited) text.
+    if (mode === "upload" && displayMode === "file") {
+      let pdf;
+      try {
+        const { textToPdf } = await import("../../lib/textToPdf");
+        pdf = await textToPdf(activeText);
+      } catch (err) {
+        console.error(err);
+        alert("Couldn't create the PDF. Please try again, or choose \"Show as text only\".");
+        setLoading(false);
+        return;
+      }
+
+      const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.pdf`;
       const { error: uploadError } = await supabase.storage
         .from("resumes")
-        .upload(filename, file, { contentType: file.type });
+        .upload(filename, new Blob([pdf], { type: "application/pdf" }), { contentType: "application/pdf" });
 
       if (uploadError) {
         alert("File upload failed. Please try again.");
@@ -264,18 +257,12 @@ export default function Submit() {
       fileUrl = urlData.publicUrl;
     }
 
-    const resume_text = isImage
-      ? "[See attached file]"
-      : mode === "upload"
-      ? extractedText
-      : pasteText;
-
     const { error } = await supabase.from("resumes").insert([
       {
         ...form,
-        resume_text,
+        resume_text: activeText,
         file_url: fileUrl,
-        display_mode: fileUrl ? displayMode : "text",
+        display_mode: fileUrl ? "file" : "text",
         years_of_experience: parseInt(form.years_of_experience),
         year_hired: parseInt(form.year_hired),
         user_id: currentUser ? currentUser.id : null,
@@ -543,14 +530,14 @@ export default function Submit() {
                           <span className="text-indigo-600">click to browse</span>
                         </p>
                         <p className="text-xs text-gray-400 mt-1.5">
-                          PDF, Word (.docx), PNG, JPG — up to 10 MB
+                          PDF or Word (.docx) — up to 10 MB
                         </p>
                       </div>
                       <input
                         ref={fileInputRef}
                         type="file"
                         className="hidden"
-                        accept=".pdf,.docx,.png,.jpg,.jpeg,.webp"
+                        accept=".pdf,.docx"
                         onChange={(e) =>
                           e.target.files[0] && handleFile(e.target.files[0])
                         }
@@ -581,15 +568,6 @@ export default function Submit() {
                         </button>
                       </div>
 
-                      {/* Image preview */}
-                      {isImage && previewUrl && (
-                        <img
-                          src={previewUrl}
-                          alt="Resume preview"
-                          className="w-full rounded-xl border max-h-72 object-contain bg-gray-50"
-                        />
-                      )}
-
                       {/* Extracting spinner */}
                       {extracting && (
                         <p className="text-sm text-gray-400 text-center py-2">
@@ -603,7 +581,7 @@ export default function Submit() {
                       )}
 
                       {/* Extracted text (editable) */}
-                      {!extracting && !isImage && extractedText && (
+                      {!extracting && (
                         <div>
                           <p className="text-xs text-gray-400 mb-1.5">
                             Extracted text — you can edit before submitting
@@ -663,14 +641,9 @@ export default function Submit() {
                             <button
                               type="button"
                               onClick={() => setDisplayMode("file")}
-                              disabled={file && file.type !== "application/pdf" && !file.type.startsWith("image/")}
-                              className={`px-4 py-2 rounded-full text-sm font-medium transition ${
-                                displayMode === "file" ? "bg-indigo-600 text-white" :
-                                file && file.type !== "application/pdf" && !file.type.startsWith("image/") ? "border text-gray-300 cursor-not-allowed" :
-                                "border text-gray-500 hover:border-indigo-300"
-                              }`}
+                              className={`px-4 py-2 rounded-full text-sm font-medium transition ${displayMode === "file" ? "bg-indigo-600 text-white" : "border text-gray-500 hover:border-indigo-300"}`}
                             >
-                              📄 Show original file
+                              📄 Show as PDF
                             </button>
                             <button
                               type="button"
@@ -680,9 +653,7 @@ export default function Submit() {
                               📝 Show as text only
                             </button>
                           </div>
-                          {file && file.type !== "application/pdf" && !file.type.startsWith("image/") && (
-                            <p className="text-yellow-500 text-xs mt-2">⚠️ Word files can't be previewed in browser — showing as text only. Convert to PDF if you want to show the original layout.</p>
-                          )}
+                          <p className="text-xs text-gray-400 mt-2">Your original file is never uploaded. A PDF is made from the text above, so its layout will be simpler.</p>
                         </div>
                       )}
                     </div>
@@ -734,6 +705,17 @@ export default function Submit() {
                 </div>
               )}
             </div>
+
+            <label className="flex items-start gap-3 text-sm text-gray-700 cursor-pointer">
+              <input
+                type="checkbox"
+                required
+                checked={confirmed}
+                onChange={(e) => setConfirmedText(e.target.checked ? activeText : null)}
+                className="mt-0.5 w-4 h-4 accent-indigo-600"
+              />
+              I&apos;ve checked that personal details (name, contact info, links) are removed. This resume will be public.
+            </label>
 
             <button
               type="submit"
